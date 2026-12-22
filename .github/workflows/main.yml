@@ -1,8 +1,6 @@
 name: Deploy Datespot to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +37,6 @@ jobs:
         run: |
           test -s dist/index.html
           cp dist/index.html dist/404.html
-          cp CNAME dist/CNAME
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
