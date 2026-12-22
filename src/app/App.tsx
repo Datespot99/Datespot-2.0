@@ -4,7 +4,7 @@ import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
 import { PLANS, formatINR, type PlanId } from './plans';
 
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, animate, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import {
   Play, Pause, Users, X, Star, Mic, Upload, CheckCircle, Loader2,
   MessageCircle, ArrowRight, Sparkles, Flame, Copy,
@@ -174,19 +174,6 @@ function GlassBlob({ size, top, left, right, bottom, rotate = 0, rx = '62% 38% 7
 }
 
 // ─── Group Preview Slider ─────────────────────────────────────────────────────
-type PreviewCategory = 'Group';
-const PREVIEW_CATEGORIES: PreviewCategory[] = ['Group'];
-const PREVIEW_IMAGES: Record<PreviewCategory, string[]> = {
-  "Group": [
-    "/New%20Image%201.PNG",
-    "/New%20Image%202.PNG",
-    "/New%20Image%203.PNG",
-    "/New%20Image%204.PNG",
-    "/New%20Image%205.PNG",
-    "/New%20Image%206.PNG",
-  ],
-};
-
 /** Displays the original 1170 × 2532 PNG without downscaling it into a phone mockup. */
 function PreviewLightbox({ src, index, total, onClose }: { src: string; index: number; total: number; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -237,170 +224,179 @@ function PreviewLightbox({ src, index, total, onClose }: { src: string; index: n
   );
 }
 
-function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
-  const [category, setCategory] = useState<PreviewCategory>('Group');
-  const [current, setCurrent] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [expanded, setExpanded] = useState<number | null>(null);
+// Keep one mounted phone per PNG. All transforms use the same continuous
+// position so rapid navigation can reverse mid-transition without remounting.
+function previewOffset(index: number, position: number) {
+  const n = IMAGES.length;
+  return index - position - n * Math.round((index - position) / n);
+}
+
+function PreviewPhone({ index, current, position, spread, onSelect }: {
+  index: number;
+  current: number;
+  position: MotionValue<number>;
+  spread: MotionValue<number>;
+  onSelect: () => void;
+}) {
+  const offset = useTransform(position, value => previewOffset(index, value));
+  // Move wide at the midpoint so the two bezels pass one another cleanly.
+  const x = useTransform(() => {
+    const d = offset.get();
+    const t = Math.min(Math.abs(d), 1);
+    const arc = t + 0.36 * Math.sin(Math.PI * t);
+    return Math.sign(d) * spread.get() * arc;
+  });
+  const rotate = useTransform(offset, [-2, -1, 0, 1, 2], [-12, -7, 0, 7, 12]);
+  const scale = useTransform(offset, [-2, -1, 0, 1, 2], [.70, .835, 1, .835, .70]);
+  const y = useTransform(offset, [-2, -1, 0, 1, 2], [20, 9, 0, 9, 20]);
+  const opacity = useTransform(offset, [-1.8, -1, 1, 1.8], [0, 1, 1, 0]);
+  const veil = useTransform(offset, [-1.8, -1, 0, 1, 1.8], [.7, .38, 0, .38, .7]);
+  const zIndex = useTransform(offset, d => Math.round(100 - Math.abs(d) * 30));
+  const active = index === current;
+  const visible = Math.abs(previewOffset(index, current)) <= 1;
   const T = useT();
-  const images = PREVIEW_IMAGES[category];
-  const selectCategory = (next: PreviewCategory) => {
-    setCategory(next);
-    setCurrent(0);
-  };
-  const nav = (step: number) => {
-    if (!images.length) return;
-    setCurrent(i => (i + step + images.length) % images.length);
-  };
+
+  return (
+    <motion.button type="button" onClick={onSelect}
+      tabIndex={active ? 0 : -1} aria-hidden={!visible}
+      aria-label={(active ? 'Enlarge group screenshot ' : 'Show Group preview ') + (index + 1)}
+      className="absolute rounded-[34px] p-[3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+      style={{
+        x, y, rotate, scale, opacity, zIndex,
+        width: 219, height: 454, outlineColor: B1,
+        pointerEvents: visible ? 'auto' : 'none', cursor: active ? 'zoom-in' : 'pointer',
+        background: 'linear-gradient(125deg, #f6f8fc, #8e99ab 28%, #e7ebf2 56%, #808b9b 83%, #f7f8fb)',
+        border: '1px solid #8794a2',
+        boxShadow: '0 20px 42px -15px rgba(12,29,72,.32), 0 5px 12px -5px rgba(12,29,72,.18), inset 0 0 0 1px #ffffff90',
+      }}>
+      <span className="block h-full w-full rounded-[30px] bg-black p-[4px]">
+        <img src={IMAGES[index] + '?v=5'} draggable={false}
+          alt={active ? 'Group preview ' + (index + 1) : ''}
+          width={1170} height={2532} decoding="async"
+          className="block h-full w-full rounded-[26px] object-contain" />
+      </span>
+      <motion.span aria-hidden="true" className="absolute inset-0 rounded-[33px] pointer-events-none"
+        style={{ opacity: veil, background: T.isDark ? '#0c1429' : '#eef3ff' }} />
+    </motion.button>
+  );
+}
+
+function GroupPreviewSlider() {
+  const T = useT();
+  const reduced = useReducedMotion();
+  const [target, setTarget] = useState(0);
+  const current = ((target % IMAGES.length) + IMAGES.length) % IMAGES.length;
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const inView = useInView(stage, { amount: 0.35 });
+  const position = useMotionValue(0);
+  const spread = useMotionValue(110);
+  const nav = (step: number) => setTarget(previous => previous + step);
+  const select = (index: number) => setTarget(previous => previous + previewOffset(index, previous));
 
   useEffect(() => {
-    if (isPaused || expanded !== null || images.length <= 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) setCurrent(i => (i + 1) % images.length);
-    }, 4800);
-    return () => window.clearInterval(id);
-  }, [category, images.length, isPaused, expanded]);
+    const node = stage.current;
+    if (!node) return;
+    const fit = () => spread.set(Math.min(135, Math.max(48, (node.clientWidth - 220) / 2)));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [spread]);
 
-  // Crossfade the screenshots inside fixed phone frames; avoid sliding full images out of the phone.
-  const imageTransition = { duration: 0.25, ease: 'easeInOut' as const };
-  const tabIcons = { Group: Users };
+  useEffect(() => {
+    if (reduced) {
+      position.set(target);
+      return;
+    }
+    const distance = Math.abs(target - position.get());
+    if (!distance) return;
+    const animation = animate(position, target, {
+      duration: Math.min(.95, .64 + .15 * (distance - 1)),
+      ease: [.38, .02, .16, 1],
+    });
+    return () => animation.stop();
+  }, [target, position, reduced]);
+
+  useEffect(() => {
+    if (reduced || paused || hovered || focused || !inView || expanded !== null) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setTarget(previous => previous + 1);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [target, reduced, paused, hovered, focused, inView, expanded]);
+
+  const control = 'flex h-9 w-9 items-center justify-center rounded-full focus-visible:outline-offset-2 motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95';
   return (
-    <section className={mobile ? 'py-6' : 'py-3'}>
-      <div className={mobile ? 'w-full' : 'max-w-5xl mx-auto'}>
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="min-w-0">
-            <h2 className={mobile ? 'font-extrabold text-xl' : 'font-extrabold text-3xl'} style={{ color: T.DARK, letterSpacing: '-0.03em' }}>
-              <Users className="w-5 h-5 inline-block align-middle mr-1.5" style={{ color: B1 }} /> Group Preview
-            </h2>
-            <p className="text-xs font-medium mt-1 ml-7" style={{ color: T.MUTED }}>See what's inside the group</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-black mr-1" style={{ color: B1 }}>{images.length ? current + 1 : 0} / {images.length}</span>
-            <button type="button" aria-label="Previous preview" disabled={!images.length} onClick={() => nav(-1)}
-              className="w-8 h-8 rounded-full border flex items-center justify-center disabled:opacity-35" style={{ borderColor: B1, color: B1 }}>
-              <ArrowRight className="w-4 h-4 rotate-180" />
-            </button>
-            <button type="button" aria-label="Next preview" disabled={!images.length} onClick={() => nav(1)}
-              className="w-8 h-8 rounded-full text-white flex items-center justify-center disabled:opacity-35" style={{ background: B1 }}>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+    <section aria-label="Group Preview" aria-roledescription="carousel" className="mx-auto max-w-5xl py-3"
+      onFocusCapture={event => setFocused(event.target.matches(':focus-visible'))}
+      onBlurCapture={() => setFocused(false)}
+      onKeyDown={event => {
+        if (expanded !== null || event.altKey || event.metaKey || event.ctrlKey) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          const next = event.key === 'ArrowRight';
+          if (stage.current?.contains(event.target as Node)) {
+            const label = next ? 'Next preview' : 'Previous preview';
+            event.currentTarget.querySelector<HTMLButtonElement>('button[aria-label="' + label + '"]')?.focus({ preventScroll: true });
+          }
+          nav(next ? 1 : -1);
+        }
+      }}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-2 text-xl lg:text-3xl font-extrabold tracking-tight" style={{ color: T.DARK }}>
+            <Users className="h-5 w-5" style={{ color: B1 }} /> Group Preview
+          </h2>
+          <p className="ml-7 mt-1 text-xs font-medium" style={{ color: T.MUTED }}>See what's inside the group</p>
         </div>
-
-        <div className="relative flex items-center justify-center" style={{ minHeight: mobile ? 408 : 478 }}
-          onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}
-          onFocusCapture={() => setIsPaused(true)} onBlurCapture={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)} onTouchEnd={() => setIsPaused(false)}>
-          {images.length ? (
-            <div className="relative w-full flex items-center justify-center" style={{ height: mobile ? 408 : 478 }}>
-              <div className="absolute w-[80%] max-w-[460px] h-[78%] rounded-full blur-3xl opacity-10" style={{ background: B1 }} />
-              {[-2, -1, 1, 2].map(offset => {
-                if (images.length <= Math.abs(offset)) return null;
-                const distance = Math.abs(offset);
-                const index = (current + offset + images.length) % images.length;
-                return (
-                  <button type="button" key={category + offset} onClick={() => nav(offset)}
-                    aria-label={`Show ${category} preview ${index + 1}`}
-                    className="absolute rounded-[27px] shadow-xl p-[3px]"
-                    style={{ height: mobile ? 306 : 354, width: mobile ? 150 : 172,
-                      left: '50%', top: '50%', zIndex: 3 - distance,
-                      transform: `translate(-50%, -50%) translateX(${offset * (mobile ? 49 : 60)}px) rotate(${offset * 7}deg) scale(${1 - distance * .08})`,
-                      opacity: distance > 1 ? .20 : .36,
-                      filter: distance > 1 ? 'blur(4px)' : 'blur(2px)',
-                      background: 'linear-gradient(125deg, #e9edf2, #7f8897 40%, #ecf0f5 75%, #7e8896)',
-                      border: '1px solid #778292' }}>
-                    <div className="relative w-full h-full overflow-hidden rounded-[23px] bg-black p-[3px]">
-                      <div className="relative h-full w-full overflow-hidden rounded-[20px] bg-white">
-                        <AnimatePresence initial={false}>
-                          <motion.img key={category + index} src={`${images[index]}?v=5`} alt="" loading="eager"
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            transition={imageTransition}
-                            className="absolute inset-0 w-full h-full object-cover" />
-                        </AnimatePresence>
-                        <div className="absolute top-[5px] left-1/2 -translate-x-1/2 w-[34%] h-[10px] bg-black rounded-full z-10" />
-                        <div className="absolute bottom-[5px] left-1/2 -translate-x-1/2 w-[30%] h-[3px] bg-white/80 rounded-full z-10" />
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-              {/* iPhone 18 Pro-inspired titanium frame, Dynamic Island and edge-to-edge screen. */}
-              <div className="relative rounded-[32px] shadow-2xl p-[4px]" style={{
-                height: mobile ? 390 : 454, width: mobile ? 189 : 219,
-                zIndex: 5, background: 'linear-gradient(125deg, #f2f4f7 2%, #8a95a3 26%, #d9dfe7 55%, #7c8898 80%, #f2f4f7 100%)',
-                border: '1px solid #8794a2',
-                boxShadow: '0 20px 45px rgba(12,29,72,.24), inset 0 0 0 1px rgba(255,255,255,.6)',
-              }}>
-                <div className="relative w-full h-full overflow-hidden rounded-[28px] bg-black p-[3px]">
-                  <div className="relative w-full h-full overflow-hidden rounded-[25px] bg-white">
-                    <AnimatePresence initial={false}>
-                      <motion.img key={category + current} src={`${images[current]}?v=5`}
-                        loading="eager"
-                        alt={`${category} preview ${current + 1}`}
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={imageTransition}
-                        draggable={false}
-                        className="absolute inset-0 w-full h-full object-contain" />
-                    </AnimatePresence>
-                    <div aria-hidden="true" className="absolute top-[6px] left-1/2 -translate-x-1/2 w-[34%] h-[13px] rounded-full bg-black z-10 flex justify-end items-center pr-[7px]">
-                      <span className="w-[4px] h-[4px] rounded-full bg-slate-700" />
-                    </div>
-                    <div aria-hidden="true" className="absolute bottom-[7px] left-1/2 -translate-x-1/2 w-[34%] h-[4px] rounded-full bg-white/85 shadow-sm z-10" />
-                  </div>
-                </div>
-                <button type="button" onClick={() => setExpanded(current)} aria-label={'Enlarge group screenshot ' + (current + 1)}
-                  className="absolute inset-0 z-20 cursor-zoom-in rounded-[32px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{ outlineColor: B1 }} />
-                <div aria-hidden="true" className="absolute -right-[3px] top-[74px] w-[3px] h-[31px] rounded-r bg-slate-500" />
-                <div aria-hidden="true" className="absolute -left-[3px] top-[65px] w-[3px] h-[23px] rounded-l bg-slate-500" />
-              </div>
-            </div>
-          ) : (
-            <div className="text-center px-6 py-8 rounded-2xl border border-dashed max-w-sm"
-              style={{ borderColor: `${B1}55`, color: T.MUTED }}>
-              <Sparkles className="w-8 h-8 mx-auto mb-3" style={{ color: B1 }} />
-              <p className="font-bold" style={{ color: T.DARK }}>{category} gallery coming soon</p>
-              <p className="text-xs mt-1">Photos for this section will be added shortly.</p>
-            </div>
-          )}
-        </div>
-
-        {images.length > 0 && (
-          <div className="flex items-center justify-center gap-1.5 mt-1" aria-label="Image position">
-            {images.map((_, i) => (
-              <button key={i} type="button" onClick={() => setCurrent(i)}
-                aria-label={`Show ${category} image ${i + 1}`} aria-current={i === current ? 'true' : undefined}
-                className="rounded-full transition-all duration-300"
-                style={{ width: i === current ? 18 : 6, height: 6,
-                  background: i === current ? B1 : (T.isDark ? '#47547D' : '#C5D2F9') }} />
-            ))}
-          </div>
-        )}
-
-        <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-medium" style={{ color: T.MUTED }}>
-          <Maximize2 className="h-3 w-3" /> Click screenshot to enlarge
-        </p>
-        {expanded !== null && <PreviewLightbox src={images[expanded]} index={expanded} total={images.length} onClose={() => setExpanded(null)} />}
-
-        {/* Only Group previews remain, so show one compact pill instead of an empty segmented bar. */}
-        <div role="tablist" aria-label="Preview categories" className="flex justify-center mt-3">
-          {PREVIEW_CATEGORIES.map(item => {
-            const Icon = tabIcons[item];
-            const active = category === item;
-            return <button key={item} type="button" role="tab" aria-selected={active}
-              onClick={() => selectCategory(item)}
-              className="min-w-[132px] flex items-center justify-center gap-2 rounded-full py-2.5 px-5 font-extrabold whitespace-nowrap transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ fontSize: 11, letterSpacing: '-0.025em',
-                background: active ? 'linear-gradient(135deg, #1944F1, #355CFF)' : 'transparent',
-                color: active ? '#fff' : T.DARK,
-                boxShadow: active ? '0 4px 14px rgba(25,68,241,.24)' : 'none' }}>
-              <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={active ? 2.5 : 2} />
-              <span>{item}</span>
-            </button>;
-          })}
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="mr-1 text-xs font-bold tabular-nums" style={{ color: T.MUTED }}>{current + 1} / {IMAGES.length}</span>
+          <button type="button" aria-label="Previous preview" className={control + ' border'}
+            style={{ color: T.isDark ? '#b1c4ff' : B1, borderColor: T.isDark ? '#394261' : '#cbd6fb' }} onClick={() => nav(-1)}>
+            <ArrowRight className="h-4 w-4 rotate-180" />
+          </button>
+          <button type="button" aria-label="Next preview" className={control}
+            style={{ background: B1, color: '#fff' }} onClick={() => nav(1)}>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </div>
+      <div ref={stage} className="relative isolate flex h-[488px] items-center justify-center"
+        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+        style={{ background: 'radial-gradient(ellipse closest-side, rgba(62,110,255,.14), transparent)' }}>
+        {IMAGES.map((src, i) => (
+          <PreviewPhone key={src} index={i} current={current} position={position} spread={spread}
+            onSelect={() => i === current ? setExpanded(i) : select(i)} />
+        ))}
+      </div>
+      <div className="relative mt-2 flex items-center justify-center gap-2" role="group" aria-label="Preview navigation">
+        {IMAGES.map((src, i) => (
+          <button key={src} type="button" onClick={() => select(i)}
+            aria-label={'Show Group image ' + (i + 1)} aria-current={i === current ? 'true' : undefined}
+            className="flex h-8 items-center justify-center rounded-full focus-visible:outline-offset-2"
+            style={{ width: 24 }}>
+            <motion.span className="block h-[5px] rounded-full" initial={false}
+              animate={{ width: current === i ? 24 : 9, backgroundColor: current === i ? B1 : T.isDark ? '#495376' : '#c6d1ef' }}
+              transition={{ duration: reduced ? 0 : .36, ease: 'easeInOut' }} />
+          </button>
+        ))}
+        {!reduced && (
+          <button type="button" className={control} aria-label={paused ? 'Play previews' : 'Pause previews'}
+            style={{ color: T.DARK, background: T.isDark ? '#18223b' : '#eff3ff' }}
+            onClick={() => { setPaused(!paused); setFocused(false); }}>
+            {paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+          </button>
+        )}
+      </div>
+      <button type="button" className="mx-auto mt-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium hover:underline"
+        style={{ color: T.MUTED }} onClick={() => setExpanded(current)}>
+        <Maximize2 size={13} /> Enlarge screenshot
+      </button>
+      {expanded !== null && <PreviewLightbox src={IMAGES[expanded]} index={expanded} total={IMAGES.length} onClose={() => setExpanded(null)} />}
     </section>
   );
 }
@@ -1191,8 +1187,6 @@ function DesktopWrapper() {
 /* Desktop-only hero. The mobile screen is rendered by MobileApp and is not affected. */
 function DesktopHero() {
   const T = useT();
-  const [category, setCategory] = useState<PreviewCategory>('Group');
-  const images = PREVIEW_IMAGES[category];
 
   return (
     <section className="relative max-w-7xl mx-auto px-8 lg:px-12 xl:pl-[205px] pt-12 lg:pt-16 pb-5">
@@ -1248,7 +1242,6 @@ function DesktopHero() {
           </div>
         </div>
 
-        {/* Use the original layered mobile mockup on desktop as well. */}
         <div className="min-w-0">
           <GroupPreviewSlider />
         </div>
