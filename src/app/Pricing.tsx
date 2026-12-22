@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Check, CalendarClock, Clock, Send, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Lock, CalendarClock, Clock, Send, ShieldCheck } from 'lucide-react';
 import { PLANS, formatINR, type Plan, type PlanId } from './plans';
 import { useSlots, useMonthlyReopen } from './slots';
 
@@ -34,66 +34,59 @@ function CompactPicker({ theme, onChoose }: { theme: PricingTheme; onChoose: (id
   const soldOut = slots[picked] <= 0;
   const reopen = useMonthlyReopen();
 
+  const accent = '#096BEB';
   return (
     <div>
-      <h2 id="pricing-heading" className="pr-10 text-xl font-black tracking-tight" style={{ color: c.ink }}>Choose your plan</h2>
-      <p className="mt-0.5 text-xs font-medium" style={{ color: c.sub }}>Pay with UPI. Your Telegram link comes right after.</p>
+      <h2 id="pricing-heading" className="pr-8 text-[clamp(23px,7vw,30px)] font-extrabold leading-tight tracking-tight" style={{ color: c.ink }}>Choose your plan</h2>
+      <p className="mt-1.5 text-base font-medium" style={{ color: c.sub }}>All plans include full group access.</p>
 
-      <div role="radiogroup" aria-labelledby="pricing-heading" className="mt-3.5 flex flex-col gap-2">
+      <div role="radiogroup" aria-labelledby="pricing-heading" className="mt-6 flex flex-col gap-3">
         {PLANS.map(p => {
           const left = Math.min(slots[p.id], p.monthlySlots);
           const out = left <= 0;
+          const timed = p.id === 'monthly' && reopen.closed;
           const on = picked === p.id;
           return (
-            <button key={p.id} type="button" role="radio" aria-checked={on} disabled={out && !(p.id === 'monthly' && reopen.closed)} onClick={() => setPicked(p.id)}
-              className="relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-              style={{
-                background: on ? (theme.isDark ? 'rgba(25,68,241,.14)' : 'rgba(25,68,241,.06)') : c.surface,
-                border: `1.5px solid ${on ? BLUE : c.line}`,
-              }}>
-              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
-                style={{ border: `1.5px solid ${on ? BLUE : c.sub}`, background: on ? BLUE : 'transparent' }}>
-                {on && <Check className="h-3 w-3 text-white" strokeWidth={3.5} />}
-              </span>
+            <button key={p.id} type="button" role="radio" aria-checked={on} disabled={out && !timed} onClick={() => setPicked(p.id)}
+              className="flex min-h-19 items-center gap-2 rounded-2xl bg-white px-3 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 min-[370px]:gap-4 min-[370px]:px-4"
+              style={{ backgroundColor: on ? '#EAF4FF' : '#fff', boxShadow: on ? `inset 0 0 0 2px ${accent}` : 'inset 0 0 0 1px #C2CDDC' }}>
+              <span className="size-5 shrink-0 rounded-full border-2 bg-white"
+                style={{ borderColor: on ? accent : '#8492A9', borderWidth: on ? 6 : 2 }} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-extrabold" style={{ color: c.ink }}>{p.name}</span>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-base font-extrabold min-[370px]:text-lg">{p.name}</span>
                   {p.recommended && (
-                    <span className="rounded-full px-1.5 py-px text-[9px] font-black uppercase tracking-wide text-white" style={{ background: BLUE }}>Popular</span>
+                    <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: accent }}>Popular</span>
                   )}
                 </span>
-                <span className="mt-0.5 block text-[11.5px] font-medium" style={{ color: c.sub }}>
-                  {out ? (p.id === 'monthly' && reopen.closed ? 'Sold out · reopens 1 Jan' : 'Sold out this month') : `₹${perMonth(p)}/mo · ${left} slots left`}
+                <span className="mt-0.5 block text-sm font-semibold" style={{ color: c.sub }}>
+                  {out ? (timed ? 'Sold out · reopens 1 Jan' : 'Sold out this month')
+                    : p.savings ? `Save ${formatINR(p.savings)}` : `${p.duration} of access`}
                 </span>
               </span>
-              <span className="text-right">
-                <span className="block text-lg font-black leading-none" style={{ color: c.ink }}>{formatINR(p.amount)}</span>
-                {p.original && p.savings && (
-                  <span className="mt-1 block text-[10.5px] font-bold" style={{ color: c.blueText }}>
-                    <s className="mr-1 font-medium" style={{ color: c.sub }}>{formatINR(p.original)}</s>Save ₹{p.savings}
-                  </span>
-                )}
+              <span className="shrink-0 text-right">
+                <span className="block text-xl font-extrabold leading-tight">{formatINR(p.amount)}</span>
+                {!out && <span className="block text-[11px] font-semibold" style={{ color: c.sub }}>{left} slots left</span>}
               </span>
             </button>
           );
         })}
       </div>
-
+      <p className="mt-4 text-sm font-medium" style={{ color: c.sub }}>Savings compared with monthly payments.</p>
       <button type="button" disabled={soldOut} onClick={() => onChoose(picked)}
-        className={`mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-[15px] font-extrabold text-white transition-transform enabled:active:scale-[.98] disabled:cursor-not-allowed ${soldOut && picked === 'monthly' && reopen.closed ? '' : 'disabled:opacity-50'}`}
-        style={soldOut && picked === 'monthly' && reopen.closed
-          ? { background: theme.isDark ? 'rgba(25,68,241,.16)' : 'rgba(25,68,241,.08)', border: `1.5px solid ${BLUE}`, color: theme.isDark ? '#FFFFFF' : BLUE }
-          : { background: BLUE }}>
+        className="mt-6 flex min-h-14 w-full flex-wrap items-center justify-center gap-2 rounded-[18px] px-3 py-3 font-extrabold text-white enabled:active:scale-[.98] disabled:cursor-not-allowed"
+        style={{ background: soldOut ? '#EAF4FF' : accent, color: soldOut ? '#114CB0' : '#fff' }}>
         {soldOut
           ? (picked === 'monthly' && reopen.closed
-            ? <><Clock className="h-4 w-4" /> New slots open in <span className="tabular-nums">{reopen.label}</span></>
+            ? <><Clock size={16} /> New slots open in <span className="tabular-nums">{reopen.label}</span></>
             : 'Sold out this month')
-          : <>Continue · {formatINR(plan.amount)} <ArrowRight className="h-4 w-4" /></>}
+          : <>Continue · {formatINR(plan.amount)} <ArrowRight size={20} /></>}
       </button>
-      <p className="mt-2.5 text-center text-[10.5px] font-medium" style={{ color: c.sub }}>
-        Non-refundable once the link is delivered ·{' '}
-        <a href="/refund/" className="font-bold underline" style={{ color: c.blueText }}>Refund policy</a>
-      </p>
+      <div className="mt-4 text-center text-sm font-semibold" style={{ color: c.sub }}>
+        <Lock size={15} className="mr-1.5 inline align-text-bottom" /> Pay with UPI ·{' '}
+        <a href="/refund/" className="underline underline-offset-2">Refund policy</a>
+        <p className="mt-1 text-xs font-medium">Non-refundable once the link is delivered</p>
+      </div>
     </div>
   );
 }

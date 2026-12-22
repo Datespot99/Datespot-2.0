@@ -1,0 +1,66 @@
+.ds-wallpaper {
+  background-color: white;
+  background-image: url('./christmas.svg');
+  background-size: 360px 340px;
+}
+
+.ds-mobile {
+  color-scheme: light;
+  --nav-space: calc(84px + max(14px, env(safe-area-inset-bottom)));
+}
+
+/* Keep the primary action clear of the floating bar, even with browser chrome. */
+.ds-home {
+  min-height: calc(100svh - var(--nav-space));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-top: max(10px, env(safe-area-inset-top));
+  gap: clamp(8px, 2svh, 18px);
+}
+
+.ds-shot {
+  flex: 0 0 min(60vw, 278px);
+  min-width: 0;
+  height: clamp(174px, min(94vw, 100svh - var(--nav-space) - 365px), 432px);
+  padding: 0 4px;
+}
+
+/* Frame New Image 5 above its message bar, keeping the sticker in view on short screens. */
+.ds-shot button { container-type: inline-size; }
+.ds-sticker-preview {
+  position: absolute;
+  width: 110%;
+  max-width: none;
+  left: -2%;
+  bottom: -29cqw;
+}
+
+.ds-home h1 {
+  font-size: clamp(24px, 8.35vw, 37px);
+}
+
+.ds-subtitle {
+  margin-top: clamp(8px, 1.6svh, 16px);
+  font-size: clamp(14px, 4vw, 17px);
+}
+
+.ds-join {
+  margin-top: clamp(14px, 3svh, 26px);
+  min-height: clamp(48px, 6.6svh, 56px);
+}
+
+.ds-heading {
+  font-size: clamp(19px, 5.8vw, 25px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+
+@media (max-height: 710px) {
+  .ds-home { gap: 7px; }
+  .ds-home h1 { font-size: min(7.7vw, 29px); }
+  .ds-subtitle { margin-top: 6px; font-size: 14px; }
+  .ds-join { margin-top: 12px; min-height: 48px; }
+  .ds-shot { height: clamp(140px, 100svh - var(--nav-space) - 283px, 310px); }
+}

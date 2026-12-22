@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="360" height="340" viewBox="0 0 360 340">
+  <defs>
+    <path id="heart" d="M0 6C-20-6-4-12 0-5 6-13 17-6 0 6Z"/>
+    <path id="spark" d="M0-8Q1-1 7 0 1 1 0 8-1 1-7 0-1-1 0-8Z"/>
+    <g id="snow">
+      <path id="arm" d="M0-12V12M-3-9l3 3 3-3M-3 9l3-3 3 3"/>
+      <use xlink:href="#arm" transform="rotate(60)"/>
+      <use xlink:href="#arm" transform="rotate(-60)"/>
+    </g>
+    <g id="tree">
+      <path d="M0-16-9-6q-1 2 5 1L-13 5q0 2 7 1l-10 10q7 3 32 0L6 6q8 1 7-1L4-5q7 1 5-1Z M-3 18v4h6v-4"/>
+      <path d="M0-16l-3 1 .5-3-2-2 3-.4L0-23l1.5 2.6 3 .4-2 2 .5 3Z"/>
+      <path d="M0-7h.2M-4 2h.2M4 0h.2M0 11h.2M8 13h.2M-8 12h.2" stroke-width="2.8"/>
+    </g>
+    <g id="gift">
+      <rect x="-15" y="-6" width="30" height="6" rx="2"/>
+      <path d="M-13 0v13q0 2 2 2h22q2 0 2-2V0M-3-6v21M3-6v21M0-6C-25-6-5-25 0-6 22-6 6-24 0-6Z"/>
+    </g>
+    <g id="hat">
+      <path d="M-15 7Q-15-19 5-11 13-9 17-2M9 7Q10-2 14-1"/>
+      <circle cx="16" cy="1" r="3.5"/>
+      <rect x="-17" y="6" width="28" height="7" rx="3.5"/>
+    </g>
+    <g id="cane">
+      <path d="M4 16V-7a4 4 0 0 0-8 0q-3 5-6 0a10 10 0 0 1 20 0v23q-3 4-6 0Z M4 12l6-4M4 4l6-4M4-4l5-4M2-11l2-5M-4-10l-4-4"/>
+    </g>
+    <g id="deer">
+      <path d="M-8-7C-19-22-22-6-11-3M8-7C19-22 22-6 11-3M-5-9q0-5-5-7l-1-6m1 6-6-2M5-9q0-5 5-7l1-6m-1 6 6-2"/>
+      <ellipse rx="12" ry="11" cy="2"/><ellipse cy="6" rx="3" ry="2"/>
+      <path stroke-width="2.6" d="M-5 1h.1M5 1h.1"/>
+    </g>
+    <g id="ornament">
+      <circle cy="3" r="13"/><path d="M-3-10v-4h6v4M0-14c-7-8 7-8 0 0M-12 0l4 3 4-3 4 3 4-3 4 3 4-3M-11 6l4 3 4-3 4 3 4-3 4 3 3-3"/>
+    </g>
+    <g id="man">
+      <path d="M-7-4a9 9 0 0 1-2-9H9a9 9 0 0 1-2 9q13 5 5 18-12 8-24 0-8-13 5-18ZM-11-13h22M-6-13v-8h12v8M-8-4q8 4 16 0M-13 3l-7-5m3 2v-5M13 3l7-5m-3 2v-5M-2-7q2 2 4 0"/>
+      <path stroke-width="2.4" d="M-4-10h.1M4-10h.1M0 4h.1M0 10h.1"/>
+    </g>
+    <g id="sock">
+      <rect x="-3" y="-17" width="19" height="7" rx="2"/>
+      <path d="M-1-10V2h-6a8 8 0 0 0 0 16h11q10 0 10-10v-18M-9 3q6 5 4 14M14 5q-9 1-9 12M0-3l13-4"/>
+    </g>
+    <g id="cookie">
+      <path d="M-6-5a9 9 0 1 1 12 0h6c8 0 6 10-4 9l5 8c4 8-6 11-9 5l-4-6-4 6c-3 6-13 3-9-5l5-8c-10 1-12-9-4-9Z M-2-9q2 2 4 0"/>
+      <path stroke-width="2.3" d="M-3-13h.1M3-13h.1M0 0h.1M0 5h.1"/>
+    </g>
+    <g id="dust">
+      <use xlink:href="#spark" x="8" y="6"/>
+      <use xlink:href="#heart" transform="translate(66 16) rotate(-16) scale(.7)"/>
+      <path d="M19 48q5-9 14-7t9 7" stroke-dasharray="1 4"/>
+      <path d="M31 8h.2M9 28h.2M79 38h.2M56 53h.2M53 4h.2" stroke-width="2"/>
+    </g>
+    <g id="scatter">
+      <use xlink:href="#dust"/>
+      <use xlink:href="#dust" transform="translate(180 58) rotate(180)"/>
+      <use xlink:href="#dust" x="180"/>
+      <use xlink:href="#dust" transform="translate(360 58) rotate(180)"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="black" stroke-width="1.35" opacity=".07" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#scatter"/><use xlink:href="#scatter" y="112"/><use xlink:href="#scatter" y="226"/>
+    <use xlink:href="#tree" transform="translate(34 26) rotate(-12) scale(.77)"/>
+    <use xlink:href="#cane" transform="translate(136 33) rotate(24) scale(.9)"/>
+    <use xlink:href="#gift" transform="translate(215 24) rotate(15)"/>
+    <use xlink:href="#hat" transform="translate(312 34) rotate(-15)"/>
+    <use xlink:href="#snow" x="90" y="28"/><use xlink:href="#heart" x="266" y="34"/>
+    <use xlink:href="#man" transform="translate(65 80) rotate(12)"/>
+    <use xlink:href="#deer" transform="translate(184 81) rotate(-18)"/>
+    <use xlink:href="#ornament" transform="translate(279 85) rotate(20)"/>
+    <use xlink:href="#snow" x="342" y="83"/><use xlink:href="#spark" x="123" y="90"/>
+    <use xlink:href="#heart" transform="translate(23 79) rotate(15)"/>
+    <use xlink:href="#spark" x="227" y="74"/><use xlink:href="#heart" x="248" y="97"/>
+    <use xlink:href="#sock" transform="translate(35 139) rotate(14) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(135 142) rotate(8) scale(.82)"/>
+    <use xlink:href="#cookie" transform="translate(215 136) rotate(-13) scale(.84)"/>
+    <use xlink:href="#cane" transform="translate(312 145) rotate(23)"/>
+    <use xlink:href="#spark" x="92" y="141"/><use xlink:href="#snow" x="270" y="142"/>
+    <use xlink:href="#gift" transform="translate(84 196) rotate(-12)"/>
+    <use xlink:href="#hat" transform="translate(177 196) rotate(16)"/>
+    <use xlink:href="#man" transform="translate(266 196) rotate(-8)"/>
+    <use xlink:href="#snow" x="24" y="192"/><use xlink:href="#spark" x="125" y="202"/>
+    <use xlink:href="#heart" x="222" y="189"/><use xlink:href="#heart" x="333" y="202"/>
+    <use xlink:href="#deer" transform="translate(33 255) rotate(10) scale(.85)"/>
+    <use xlink:href="#ornament" transform="translate(135 260) rotate(-20)"/>
+    <use xlink:href="#sock" transform="translate(213 250) rotate(-18)"/>
+    <use xlink:href="#tree" transform="translate(311 258) rotate(-8) scale(.8)"/>
+    <use xlink:href="#heart" x="91" y="256"/><use xlink:href="#spark" x="269" y="246"/>
+    <use xlink:href="#cookie" transform="translate(79 308) rotate(19)"/>
+    <use xlink:href="#snow" x="174" y="304"/><use xlink:href="#spark" x="224" y="320"/>
+    <use xlink:href="#gift" transform="translate(268 306) rotate(-12) scale(.88)"/>
+    <use xlink:href="#spark" x="119" y="316"/><use xlink:href="#heart" x="21" y="309"/>
+    <use xlink:href="#cane" transform="translate(338 311) rotate(26) scale(.8)"/>
+  </g>
+</svg>
