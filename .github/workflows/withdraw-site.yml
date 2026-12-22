@@ -1,0 +1,26 @@
+name: Withdraw the public Datespot site
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/withdraw-site.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: github-pages
+
+jobs:
+  withdraw:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Remove all site content and return 404 for every route
+        run: |
+          mkdir offline
+          printf '%s\n' '<!doctype html><meta name="robots" content="noindex"><title>404</title>' > offline/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: offline
+      - uses: actions/deploy-pages@v4
