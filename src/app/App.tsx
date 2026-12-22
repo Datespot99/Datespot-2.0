@@ -12,7 +12,7 @@ import {
   Heart, Camera, UserCheck, Tv2, BellRing,
   Lock, Headphones, ChevronDown,
   CreditCard, Send, Sun, Moon,
-  Home as HomeIcon, Tag, HelpCircle,
+  Home as HomeIcon, Tag, HelpCircle, Maximize2, Minimize2,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -187,10 +187,61 @@ const PREVIEW_IMAGES: Record<PreviewCategory, string[]> = {
   ],
 };
 
+/** Displays the original 1170 × 2532 PNG without downscaling it into a phone mockup. */
+function PreviewLightbox({ src, index, total, onClose }: { src: string; index: number; total: number; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const imageArea = useRef<HTMLDivElement>(null);
+  const [zoomed, setZoomed] = useState(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const previousOverflow = document.body.style.overflow;
+    element.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      if (element.open) element.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  return (
+    <dialog ref={dialog} aria-label="Group screenshot viewer"
+      className="fixed inset-0 m-0 max-w-none max-h-none border-0 p-0 text-white"
+      style={{ width: '100vw', height: '100dvh', background: '#080b15' }}
+      onCancel={event => { event.preventDefault(); onClose(); }}>
+      <div className="flex h-full flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-3 sm:px-6"
+          style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', borderBottom: '1px solid rgba(255,255,255,.14)' }}>
+          <span className="text-sm font-bold">Group screenshot {index + 1} / {total}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => { setZoomed(value => !value); imageArea.current?.scrollTo(0, 0); }}
+              className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-bold">
+              {zoomed ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {zoomed ? 'Fit screen' : 'Zoom in'}
+            </button>
+            <button type="button" autoFocus onClick={onClose} aria-label="Close screenshot viewer"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <div ref={imageArea} className="min-h-0 flex-1 overflow-auto p-2 sm:p-4"
+          style={{ display: 'flex', alignItems: zoomed ? 'flex-start' : 'center', justifyContent: zoomed ? 'flex-start' : 'center' }}>
+          <img src={src + '?v=5'} alt={'Full-resolution group screenshot ' + (index + 1)}
+            draggable={false}
+            style={{ flexShrink: 0, width: zoomed ? 1170 : 'auto', height: zoomed ? 'auto' : '100%', maxWidth: zoomed ? 'none' : '100%', objectFit: 'contain' }} />
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
   const [category, setCategory] = useState<PreviewCategory>('Group');
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const T = useT();
   const images = PREVIEW_IMAGES[category];
   const selectCategory = (next: PreviewCategory) => {
@@ -203,15 +254,15 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
   };
 
   useEffect(() => {
-    if (isPaused || images.length <= 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (isPaused || expanded !== null || images.length <= 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => {
       if (!document.hidden) setCurrent(i => (i + 1) % images.length);
     }, 4800);
     return () => window.clearInterval(id);
-  }, [category, images.length, isPaused]);
+  }, [category, images.length, isPaused, expanded]);
 
   // Crossfade the screenshots inside fixed phone frames; avoid sliding full images out of the phone.
-  const imageTransition = { duration: 0.48, ease: 'easeInOut' as const };
+  const imageTransition = { duration: 0.25, ease: 'easeInOut' as const };
   const tabIcons = { Group: Users };
   return (
     <section className={mobile ? 'py-6' : 'py-3'}>
@@ -236,12 +287,12 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
           </div>
         </div>
 
-        <div className="relative flex items-center justify-center" style={{ minHeight: mobile ? 325 : 375 }}
+        <div className="relative flex items-center justify-center" style={{ minHeight: mobile ? 408 : 478 }}
           onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}
           onFocusCapture={() => setIsPaused(true)} onBlurCapture={() => setIsPaused(false)}
           onTouchStart={() => setIsPaused(true)} onTouchEnd={() => setIsPaused(false)}>
           {images.length ? (
-            <div className="relative w-full flex items-center justify-center" style={{ height: mobile ? 325 : 375 }}>
+            <div className="relative w-full flex items-center justify-center" style={{ height: mobile ? 408 : 478 }}>
               <div className="absolute w-[80%] max-w-[460px] h-[78%] rounded-full blur-3xl opacity-10" style={{ background: B1 }} />
               {[-2, -1, 1, 2].map(offset => {
                 if (images.length <= Math.abs(offset)) return null;
@@ -251,17 +302,17 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
                   <button type="button" key={category + offset} onClick={() => nav(offset)}
                     aria-label={`Show ${category} preview ${index + 1}`}
                     className="absolute rounded-[27px] shadow-xl p-[3px]"
-                    style={{ height: mobile ? 250 : 280, width: mobile ? 128 : 144,
+                    style={{ height: mobile ? 306 : 354, width: mobile ? 150 : 172,
                       left: '50%', top: '50%', zIndex: 3 - distance,
-                      transform: `translate(-50%, -50%) translateX(${offset * (mobile ? 46 : 58)}px) rotate(${offset * 7}deg) scale(${1 - distance * .08})`,
-                      opacity: distance > 1 ? .22 : .36,
-                      filter: distance > 1 ? 'blur(7px)' : 'blur(5px)',
+                      transform: `translate(-50%, -50%) translateX(${offset * (mobile ? 49 : 60)}px) rotate(${offset * 7}deg) scale(${1 - distance * .08})`,
+                      opacity: distance > 1 ? .20 : .36,
+                      filter: distance > 1 ? 'blur(4px)' : 'blur(2px)',
                       background: 'linear-gradient(125deg, #e9edf2, #7f8897 40%, #ecf0f5 75%, #7e8896)',
                       border: '1px solid #778292' }}>
                     <div className="relative w-full h-full overflow-hidden rounded-[23px] bg-black p-[3px]">
                       <div className="relative h-full w-full overflow-hidden rounded-[20px] bg-white">
                         <AnimatePresence initial={false}>
-                          <motion.img key={category + index} src={`${images[index]}?v=4`} alt="" loading="eager"
+                          <motion.img key={category + index} src={`${images[index]}?v=5`} alt="" loading="eager"
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             transition={imageTransition}
                             className="absolute inset-0 w-full h-full object-cover" />
@@ -275,7 +326,7 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
               })}
               {/* iPhone 18 Pro-inspired titanium frame, Dynamic Island and edge-to-edge screen. */}
               <div className="relative rounded-[32px] shadow-2xl p-[4px]" style={{
-                height: mobile ? 305 : 342, width: mobile ? 158 : 177,
+                height: mobile ? 390 : 454, width: mobile ? 189 : 219,
                 zIndex: 5, background: 'linear-gradient(125deg, #f2f4f7 2%, #8a95a3 26%, #d9dfe7 55%, #7c8898 80%, #f2f4f7 100%)',
                 border: '1px solid #8794a2',
                 boxShadow: '0 20px 45px rgba(12,29,72,.24), inset 0 0 0 1px rgba(255,255,255,.6)',
@@ -283,13 +334,14 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
                 <div className="relative w-full h-full overflow-hidden rounded-[28px] bg-black p-[3px]">
                   <div className="relative w-full h-full overflow-hidden rounded-[25px] bg-white">
                     <AnimatePresence initial={false}>
-                      <motion.img key={category + current} src={`${images[current]}?v=4`}
+                      <motion.img key={category + current} src={`${images[current]}?v=5`}
                         loading="eager"
                         alt={`${category} preview ${current + 1}`}
-                        initial={{ opacity: 0, scale: 1.035 }} animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: .99 }}
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
                         transition={imageTransition}
-                        className="absolute inset-0 w-full h-full object-cover" />
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-contain" />
                     </AnimatePresence>
                     <div aria-hidden="true" className="absolute top-[6px] left-1/2 -translate-x-1/2 w-[34%] h-[13px] rounded-full bg-black z-10 flex justify-end items-center pr-[7px]">
                       <span className="w-[4px] h-[4px] rounded-full bg-slate-700" />
@@ -297,6 +349,9 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
                     <div aria-hidden="true" className="absolute bottom-[7px] left-1/2 -translate-x-1/2 w-[34%] h-[4px] rounded-full bg-white/85 shadow-sm z-10" />
                   </div>
                 </div>
+                <button type="button" onClick={() => setExpanded(current)} aria-label={'Enlarge group screenshot ' + (current + 1)}
+                  className="absolute inset-0 z-20 cursor-zoom-in rounded-[32px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{ outlineColor: B1 }} />
                 <div aria-hidden="true" className="absolute -right-[3px] top-[74px] w-[3px] h-[31px] rounded-r bg-slate-500" />
                 <div aria-hidden="true" className="absolute -left-[3px] top-[65px] w-[3px] h-[23px] rounded-l bg-slate-500" />
               </div>
@@ -322,6 +377,11 @@ function GroupPreviewSlider({ mobile = false }: { mobile?: boolean }) {
             ))}
           </div>
         )}
+
+        <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-medium" style={{ color: T.MUTED }}>
+          <Maximize2 className="h-3 w-3" /> Click screenshot to enlarge
+        </p>
+        {expanded !== null && <PreviewLightbox src={images[expanded]} index={expanded} total={images.length} onClose={() => setExpanded(null)} />}
 
         {/* Only Group previews remain, so show one compact pill instead of an empty segmented bar. */}
         <div role="tablist" aria-label="Preview categories" className="flex justify-center mt-3">
@@ -818,7 +878,8 @@ function StickyCTA({ onJoin }: { onJoin: () => void }) {
 // ─── Mobile app-style home (mobile only; desktop uses DesktopVersion) ────────
 const APP_THEME: TTheme = { ...DARK_THEME, PAGE_BG: '#05070D', CARD_BG: '#0D1120', DOT_BG: '#05070D', MUTED: '#9AA6C8', isDark: true };
 const ADMIN_TELEGRAM = 'https://t.me/subhash8055g';
-const SHOT_W = 176;
+const SHOT_W = 232;
+const SHOT_H = Math.round(SHOT_W * 2532 / 1170);
 const SHOT_GAP = 12;
 
 /** Group media first: a swipeable row of real group screenshots over a blurred backdrop. */
@@ -827,23 +888,24 @@ function MobileHeroMedia() {
   
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const step = SHOT_W + SHOT_GAP;
   const media = IMAGES;
 
   const go = (i: number) => ref.current?.scrollTo({ left: i * step, behavior: 'smooth' });
   useEffect(() => {
-    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (paused || expanded !== null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => {
       if (!document.hidden) go((active + 1) % media.length);
     }, 4200);
     return () => window.clearInterval(id);
-  }, [active, paused, media.length]);
+  }, [active, paused, media.length, expanded]);
 
   return (
     <div className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[470px] overflow-hidden" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[590px] overflow-hidden" aria-hidden="true">
         {media.map((src, i) => (
-          <img key={src} src={`${src}?v=4`} alt=""
+          <img key={src} src={`${src}?v=5`} alt=""
             className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700"
             style={{ opacity: i === active ? 0.55 : 0, filter: 'blur(22px) saturate(1.3)', transform: 'scale(1.25)' }} />
         ))}
@@ -860,15 +922,15 @@ function MobileHeroMedia() {
         onScroll={e => setActive(Math.max(0, Math.min(media.length - 1, Math.round(e.currentTarget.scrollLeft / step))))}
         onTouchStart={() => setPaused(true)} onTouchEnd={() => window.setTimeout(() => setPaused(false), 4000)}>
         {media.map((src, i) => (
-          <img key={src} src={`${src}?v=4`} alt={`Datespot group chat preview ${i + 1}`} width={SHOT_W} height={380}
-            loading={i === 0 ? 'eager' : 'lazy'} draggable={false}
-            className={`shrink-0 rounded-[26px] object-cover transition-all duration-500 object-top`}
-            style={{
-              width: SHOT_W, height: 380, scrollSnapAlign: 'center',
-              border: '1px solid rgba(15,23,42,.12)',
-              boxShadow: '0 18px 40px -16px rgba(0,0,0,.8)',
-              opacity: i === active ? 1 : 0.55, transform: `scale(${i === active ? 1 : 0.92})`,
-            }} />
+          <button key={src} type="button" onClick={() => setExpanded(i)} aria-label={'Enlarge group screenshot ' + (i + 1)}
+            className="shrink-0 overflow-hidden rounded-[26px] cursor-zoom-in transition-opacity duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{ width: SHOT_W, height: SHOT_H, scrollSnapAlign: 'center',
+              border: '1px solid rgba(15,23,42,.12)', boxShadow: '0 18px 40px -16px rgba(0,0,0,.8)',
+              opacity: i === active ? 1 : 0.55 }}>
+            <img src={src + '?v=5'} alt={'Datespot group chat preview ' + (i + 1)}
+              width={SHOT_W} height={SHOT_H} loading={i === 0 ? 'eager' : 'lazy'} draggable={false}
+              className="block h-full w-full object-contain" />
+          </button>
         ))}
       </div>
 
@@ -878,6 +940,10 @@ function MobileHeroMedia() {
             style={{ width: i === active ? 18 : 6, background: i === active ? '#1944F1' : 'rgba(15,23,42,.2)' }} />
         ))}
       </div>
+      <p className="relative mt-2 flex items-center justify-center gap-1 text-xs font-semibold text-slate-700">
+        <Maximize2 className="h-3 w-3" /> Tap screenshot to enlarge
+      </p>
+      {expanded !== null && <PreviewLightbox src={media[expanded]} index={expanded} total={media.length} onClose={() => setExpanded(null)} />}
 
     </div>
   );
