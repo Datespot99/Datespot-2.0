@@ -13,7 +13,9 @@ const TIME_ZONE = 'Asia/Kolkata';
 // Monthly slot quota per plan. Counters reset automatically at the start of each
 // calendar month (Asia/Kolkata) because the month is part of the storage key.
 const PLAN_SLOTS = { monthly: 25, six: 50, year: 100 };
-// Start this month's public availability at 14 of 25 (11 slots already allocated).
+// Keep existing bookings and reserve the unreleased half of each quota.
+// A higher used count must never be lowered, including on repeat deployments.
+const PUBLIC_SLOTS = { monthly: 12, six: 25, year: 50 };
 const PLAN_LABELS = { monthly: 'Monthly (Rs 399)', six: '6 Months (Rs 999)', year: 'One Year (Rs 1999)' };
 const USED_PREFIX = 'ds_used_';
 const RECEIPT_PREFIX = 'ds_receipt_';
@@ -138,10 +140,7 @@ function remainingSlots_(plan) {
   const stored = PropertiesService.getScriptProperties().getProperty(usedKey_(plan));
   // Never initialize the value on a GET: concurrent reads cannot reset a deduction.
   const storedUsed = stored === null ? 0 : Math.max(0, Math.floor(Number(stored)) || 0);
-  // Keep the first 11 monthly slots reserved so public availability starts at 14/25,
-  // even when an older stored counter already exists. Never reduce a higher count.
-  const used = plan === 'monthly' ? Math.max(11, storedUsed) : storedUsed;
-  return Math.max(0, cap - used);
+  return Math.max(0, Math.min(PUBLIC_SLOTS[plan], cap - storedUsed));
 }
 
 function allRemainingSlots_() {

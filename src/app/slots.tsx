@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { FULL_SLOTS, type PlanId, type PlanSlots } from './plans';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { PUBLIC_SLOTS, type PlanId, type PlanSlots } from './plans';
 
 // Same deployed Apps Script endpoint used by lead and screenshot submissions.
 export const SHEET_URL = 'https://script.google.com/macros/s/AKfycbw0jK19ZFHyodAQBnho4xbSX7hg2qa9MTy6n1XIM0edHc_VxX2J6eno-2COBwAmN1dccg/exec';
@@ -13,25 +13,6 @@ type SlotContextValue = {
 };
 
 const SlotsContext = createContext<SlotContextValue | null>(null);
-
-/** Monthly (₹399) slots stay closed until this moment: 1 Jan 2027, 12:00 AM IST (= 31 Dec 2026, 18:30 UTC). */
-export const MONTHLY_REOPEN_AT = Date.UTC(2026, 11, 31, 18, 30, 0);
-
-/** Live countdown to the monthly plan reopening. `closed` turns false once the time is reached. */
-export function useMonthlyReopen() {
-  const [now, setNow] = useState(() => Date.now());
-  const closed = now < MONTHLY_REOPEN_AT;
-  useEffect(() => {
-    if (!closed) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [closed]);
-  const left = Math.max(0, MONTHLY_REOPEN_AT - now);
-  const d = Math.floor(left / 86400000);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const hms = `${pad(Math.floor(left / 3600000) % 24)}:${pad(Math.floor(left / 60000) % 60)}:${pad(Math.floor(left / 1000) % 60)}`;
-  return { closed, label: d > 0 ? `${d}d ${hms}` : hms };
-}
 
 function requestStatus(params: Record<string, string>, timeoutMs = 6500): Promise<SlotReply> {
   if (!SHEET_URL) return Promise.reject(new Error('Slot service is temporarily unavailable'));
@@ -71,7 +52,13 @@ function validCount(value: unknown): value is number {
 
 function toPlanSlots(value: SlotReply['plans']): PlanSlots | null {
   if (!value || !validCount(value.monthly) || !validCount(value.six) || !validCount(value.year)) return null;
-  return { monthly: value.monthly, six: value.six, year: value.year };
+  // Bound the first response, polling, cached values and payment receipts alike.
+  // A lower count from the slot service (including zero) always wins.
+  return {
+    monthly: Math.min(value.monthly, PUBLIC_SLOTS.monthly),
+    six: Math.min(value.six, PUBLIC_SLOTS.six),
+    year: Math.min(value.year, PUBLIC_SLOTS.year),
+  };
 }
 
 /** The backend explicitly refused the upload (for example the plan sold out). */
@@ -102,11 +89,15 @@ export async function waitForScreenshotReceipt(id: string, maxMs = 40000, perReq
   return null;
 }
 
-const STORED_SLOTS_KEY = 'ds_last_known_plan_slots_v2';
+function slotsStorageKey() {
+  // Count caches expire with the backend's IST month boundary.
+  const month = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 7);
+  return 'ds_public_plan_slots_v3_' + month;
+}
 
 function lastKnownSlots(): PlanSlots {
   try {
-    const saved = localStorage.getItem(STORED_SLOTS_KEY);
+    const saved = localStorage.getItem(slotsStorageKey());
     if (saved) {
       const parsed = toPlanSlots(JSON.parse(saved));
       if (parsed) return parsed;
@@ -114,16 +105,16 @@ function lastKnownSlots(): PlanSlots {
   } catch {
     // Storage may be unavailable in private browsing.
   }
-  return FULL_SLOTS;
+  return PUBLIC_SLOTS;
 }
 
 function rememberSlots(slots: PlanSlots) {
-  try { localStorage.setItem(STORED_SLOTS_KEY, JSON.stringify(slots)); }
+  try { localStorage.setItem(slotsStorageKey(), JSON.stringify(slots)); }
   catch { /* Cache is optional; the server remains authoritative. */ }
 }
 
 export function SlotsProvider({ children }: { children: React.ReactNode }) {
-  // Show the last confirmed counts, or the full monthly quotas before the first server reply.
+  // Show the last confirmed counts, or the released quotas before the first server reply.
   const [slots, setSlots] = useState<PlanSlots>(lastKnownSlots);
   const [isLive, setIsLive] = useState(false);
   const requestVersion = useRef(0);
@@ -164,18 +155,7 @@ export function SlotsProvider({ children }: { children: React.ReactNode }) {
     setIsLive(true);
   }, []);
 
-  // Keep the monthly plan sold out until it reopens, whatever the server reports.
-  const [monthlyClosed, setMonthlyClosed] = useState(() => Date.now() < MONTHLY_REOPEN_AT);
-  useEffect(() => {
-    if (!monthlyClosed) return;
-    const id = window.setInterval(() => {
-      if (Date.now() >= MONTHLY_REOPEN_AT) setMonthlyClosed(false);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [monthlyClosed]);
-  const shownSlots = useMemo<PlanSlots>(() => (monthlyClosed ? { ...slots, monthly: 0 } : slots), [slots, monthlyClosed]);
-
-  return <SlotsContext.Provider value={{ slots: shownSlots, isLive, refresh, setConfirmedSlots }}>{children}</SlotsContext.Provider>;
+  return <SlotsContext.Provider value={{ slots, isLive, refresh, setConfirmedSlots }}>{children}</SlotsContext.Provider>;
 }
 
 export function useSlots(): SlotContextValue {

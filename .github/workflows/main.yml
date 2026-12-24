@@ -36,6 +36,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build Datespot
         run: pnpm exec vite build --config vite.config.ts --base /
+      - name: Test mobile layout and membership availability
+        timeout-minutes: 3
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ds-tests" --no-audit --no-fund --ignore-scripts playwright-core@1.55.0
+          NODE_PATH="$RUNNER_TEMP/ds-tests/node_modules" node scripts/mobile-smoke.cjs
       - name: Prepare Pages output
         run: |
           test -s dist/index.html

@@ -38,6 +38,11 @@ export const PLAN_BY_ID: Record<PlanId, Plan> = {
 };
 
 export type PlanSlots = Record<PlanId, number>;
-export const FULL_SLOTS: PlanSlots = { monthly: 25, six: 50, year: 100 };
+// Keep the original plan capacities visible. Only half are open for public booking.
+export const PUBLIC_SLOTS: PlanSlots = {
+  monthly: Math.floor(PLAN_BY_ID.monthly.monthlySlots / 2),
+  six: Math.floor(PLAN_BY_ID.six.monthlySlots / 2),
+  year: Math.floor(PLAN_BY_ID.year.monthlySlots / 2),
+};
 
 export const formatINR = (value: number) => `₹${value.toLocaleString('en-IN')}`;
