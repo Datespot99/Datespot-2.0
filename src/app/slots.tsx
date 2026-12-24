@@ -46,6 +46,17 @@ function requestStatus(params: Record<string, string>, timeoutMs = 6500): Promis
   });
 }
 
+/** Record a new member in the existing Google Sheets Leads tab. The deployed
+ * Apps Script doGet handler accepts name + phone and appends the lead. no-cors is
+ * required because Apps Script does not provide browser CORS headers. */
+export async function registerMember(member: { name: string; phone: string }): Promise<void> {
+  const url = new URL(SHEET_URL);
+  url.searchParams.set('name', member.name);
+  url.searchParams.set('phone', member.phone);
+  url.searchParams.set('_', String(Date.now()));
+  await fetch(url.toString(), { method: 'GET', mode: 'no-cors', cache: 'no-store', credentials: 'omit' });
+}
+
 function validCount(value: unknown): value is number {
   return Number.isInteger(value) && typeof value === 'number' && value >= 0;
 }
