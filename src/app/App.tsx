@@ -894,7 +894,6 @@ function StickyCTA({ onJoin }: { onJoin: () => void }) {
 
 // ─── Required first-visit sign-up ─────────────────────────────────────────────
 function SignupGate({ children }: { children: React.ReactNode }) {
-  const T = useT();
   const [member, setMember] = useState(() => loadMember());
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -903,10 +902,10 @@ function SignupGate({ children }: { children: React.ReactNode }) {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const cleanName = name.trim().replace(/\\s+/g, ' ');
-    const cleanPhone = phone.replace(/\\D/g, '');
+    const cleanName = name.trim().replace(/\s+/g, ' ');
+    const cleanPhone = phone.replace(/\D/g, '');
     if (cleanName.length < 2) { setError('Enter your name.'); return; }
-    if (!/^[6-9]\\d{9}$/.test(cleanPhone)) { setError('Enter a valid 10-digit mobile number.'); return; }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter a valid 10-digit mobile number.'); return; }
     if (!isAdult) { setError('Please confirm you are 18 or older.'); return; }
     const details = { name: cleanName, phone: cleanPhone };
     saveMember(details);
@@ -940,7 +939,7 @@ function SignupGate({ children }: { children: React.ReactNode }) {
             <span className="flex overflow-hidden rounded-xl border border-slate-300 focus-within:border-blue-500">
               <span className="border-r border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-600">+91</span>
               <input type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={10} value={phone}
-                onChange={event => setPhone(event.target.value.replace(/\\D/g, '').slice(0, 10))}
+                onChange={event => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
                 placeholder="10-digit mobile number"
                 className="min-w-0 flex-1 px-3 py-3 text-sm text-slate-900 outline-none" />
             </span>
