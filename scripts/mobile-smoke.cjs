@@ -28,6 +28,14 @@ async function smoke() {
     for (const [width,height] of [[320,568],[375,667],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
       await page.goto(url);
+      // The site now requires signup before the member experience is visible.
+      // Use test-only details in this local browser; no real signup is submitted.
+      if (width === 320) {
+        await page.getByLabel('Your name').fill('Test Member');
+        await page.getByLabel('Mobile number').fill('9876543210');
+        await page.getByRole('checkbox').check();
+        await button('Continue').click();
+      }
       await page.locator('.ds-frame[data-position=current] img').waitFor();
       const layout = await page.evaluate(async () => {
         const img = document.querySelector('.ds-frame[data-position=current] img');
