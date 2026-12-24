@@ -22,6 +22,11 @@ async function smoke() {
         const fn = u.searchParams.get('callback');
         return route.fulfill({ contentType: 'text/javascript', body: fn + '(' + JSON.stringify({plans: stock}) + ');' });
       }
+      // The required signup calls the existing Apps Script endpoint before
+      // unlocking the site. Keep CI deterministic and never write test leads.
+      if (u.searchParams.has('name') && u.searchParams.has('phone')) {
+        return route.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' });
+      }
       return route.abort();
     });
     const button = name => page.getByRole('button', {name, exact: true});
