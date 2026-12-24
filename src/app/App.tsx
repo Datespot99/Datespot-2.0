@@ -4,6 +4,7 @@ import { SlotsProvider, useSlots } from './slots';
 import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
 import { PLANS, SLOT_REFUND, formatINR, type PlanId } from './plans';
+import { loadMember, saveMember } from './member';
 
 import { motion, AnimatePresence, animate, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import {
@@ -891,6 +892,77 @@ function StickyCTA({ onJoin }: { onJoin: () => void }) {
   );
 }
 
+// ─── Required first-visit sign-up ─────────────────────────────────────────────
+function SignupGate({ children }: { children: React.ReactNode }) {
+  const [member, setMember] = useState(() => loadMember());
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [isAdult, setIsAdult] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleanName = name.trim().replace(/\s+/g, ' ');
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanName.length < 2) { setError('Enter your name.'); return; }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter a valid 10-digit mobile number.'); return; }
+    if (!isAdult) { setError('Please confirm you are 18 or older.'); return; }
+    const details = { name: cleanName, phone: cleanPhone };
+    saveMember(details);
+    setMember(details);
+  };
+
+  if (member) return <>{children}</>;
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-8"
+      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8"
+        aria-labelledby="signup-heading">
+        <div className="mb-6 flex items-center justify-center gap-3">
+          <img src="/datespot-logo.webp" alt="" className="h-11 w-11 rounded-xl object-cover" />
+          <span className="text-2xl font-extrabold tracking-tight text-slate-900">Datespot</span>
+        </div>
+        <div className="mb-6 text-center">
+          <h1 id="signup-heading" className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome! Let’s get started</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">Enter your details to continue to Datespot.</p>
+        </div>
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-bold text-slate-700">Your name</span>
+            <input type="text" autoComplete="name" required maxLength={80} value={name}
+              onChange={event => setName(event.target.value)} placeholder="Enter your name"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-bold text-slate-700">Mobile number</span>
+            <span className="flex overflow-hidden rounded-xl border border-slate-300 focus-within:border-blue-500">
+              <span className="border-r border-slate-200 bg-slate-50 px-3 py-3 text-sm font-bold text-slate-600">+91</span>
+              <input type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={10} value={phone}
+                onChange={event => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile number"
+                className="min-w-0 flex-1 px-3 py-3 text-sm text-slate-900 outline-none" />
+            </span>
+          </label>
+          <label className="flex items-start gap-2.5 text-sm font-medium text-slate-700">
+            <input type="checkbox" checked={isAdult} onChange={event => setIsAdult(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#1944F1]" />
+            I confirm that I am 18 years or older.
+          </label>
+          {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold text-white shadow-md"
+            style={{ background: B1 }}>
+            Continue <ArrowRight className="h-4 w-4" />
+          </button>
+          <p className="text-center text-xs leading-relaxed text-slate-400">
+            By continuing, you agree to our <a href="/terms/" className="underline">Terms</a> and <a href="/privacy/" className="underline">Privacy Policy</a>.
+          </p>
+        </form>
+      </section>
+    </main>
+  );
+}
+
 // ─── App ──────────────────────────────────────────────────────────────────────
 // ─── Mobile app-style home (mobile only; desktop uses DesktopVersion) ────────
 const APP_THEME: TTheme = {
@@ -981,7 +1053,9 @@ export default function App() {
         -webkit-user-drag: none;
       }`}</style>
       <SlotsProvider>
-        {isMobile ? <MobileApp /> : <DesktopWrapper />}
+        <SignupGate>
+          {isMobile ? <MobileApp /> : <DesktopWrapper />}
+        </SignupGate>
       </SlotsProvider>
     </ThemeProvider>
   );
