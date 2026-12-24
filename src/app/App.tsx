@@ -3,7 +3,7 @@ import MobileHome from './MobileHome';
 import { SlotsProvider, useSlots } from './slots';
 import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
-import { PLANS, formatINR, type PlanId } from './plans';
+import { PLANS, SLOT_REFUND, formatINR, type PlanId } from './plans';
 
 import { motion, AnimatePresence, animate, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import {
@@ -13,7 +13,7 @@ import {
   Heart, Camera, UserCheck, Tv2, BellRing,
   Lock, Headphones, ChevronDown,
   CreditCard, Send, Sun, Moon,
-  Headset, Video, Maximize2, Minimize2,
+  Headset, Video, Maximize2, Minimize2, Wallet, MessagesSquare, BotOff,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -104,13 +104,59 @@ const MUTED   = DARK_THEME.MUTED;
 const CARD_BG = DARK_THEME.CARD_BG;
 const DOT_BG  = DARK_THEME.DOT_BG;
 
-const FEAT: { icon: React.ElementType; title: string; desc: string; badge?: string; c1: string; c2: string }[] = [
-  { icon: MessageCircle, title: 'Daily Chatting', desc: 'Chat with active members every day', c1: '#3B82F6', c2: '#06B6D4' },
-  { icon: Phone, title: 'Video & Voice calls', desc: 'Connect face-to-face or by voice', c1: '#FF6B6B', c2: '#FF8E53' },
-  { icon: MapPin, title: 'Real meets', desc: 'Meet people in real life', c1: '#10B981', c2: '#34D399' },
-  { icon: Users, title: 'Genuine Community', desc: 'Be part of a genuine community', c1: '#8B5CF6', c2: '#A78BFA' },
-  { icon: Shield, title: 'Friendly admins to help you', desc: 'Our admins are here when you need help', c1: '#F59E0B', c2: '#FBBF24' },
+const MEMBERSHIP_DETAILS = [
+  {
+    id: 'included', title: 'What you get',
+    items: [
+      { icon: Video, title: 'Daily chat, voice & video calls', desc: 'Talk and get to know each other before you meet.' },
+      { icon: MapPin, title: 'Women from Karnataka only', desc: 'Connect with women from Bangalore and across the state.' },
+      { icon: Wallet, title: 'No extra or hidden charges', desc: 'The price you see covers your full membership.' },
+      { icon: Heart, title: 'Direct meets & one-night stands', desc: 'Looking for something casual? Meet with no strings attached if you both agree.' },
+      { icon: Lock, title: 'Private, members-only group', desc: 'Telegram encrypts messages in transit. Only group members can join the conversation.' },
+      { icon: Headset, title: 'Friendly admins to help you', desc: 'Message an admin anytime for a bro-to-bro chat.' },
+    ],
+  },
+  {
+    id: 'excluded', title: "What you won't get",
+    items: [
+      { icon: UserCheck, title: 'No fake or AI profiles', desc: 'Our admins personally verify every woman who joins.' },
+      { icon: Zap, title: 'No timepass', desc: 'Skip the swiping and start a conversation in the group.' },
+      { icon: MessagesSquare, title: 'No waiting to chat', desc: 'Talk to people who are online for quicker replies. Response times vary.' },
+      { icon: BotOff, title: 'No bots or automation', desc: 'People run the group and answer your messages.' },
+    ],
+  },
 ];
+
+function MembershipDetails({ desktop = false }: { desktop?: boolean }) {
+  const T = useT();
+  return (
+    <div className={desktop ? 'mx-auto max-w-5xl px-8 pb-12' : 'pt-6'}>
+      {MEMBERSHIP_DETAILS.map(({ id, title, items }, index) => (
+        <section key={id} aria-labelledby={id} className={index === 0 ? '' : desktop ? 'mt-10' : 'mt-6'}>
+          <h2 id={id} className={desktop ? 'mb-5 text-center text-3xl font-extrabold tracking-tight' : 'ds-heading mb-1'}
+            style={{ color: T.DARK }}>{title}</h2>
+          <ul className={desktop ? 'grid grid-cols-2 gap-3' : 'divide-y divide-slate-200'}>
+            {items.map(({ icon: Icon, title, desc }) => (
+              <li key={title} className={desktop ? 'flex items-start gap-4 rounded-2xl border p-5' : 'flex items-start gap-3 py-3'}
+                style={{ background: T.CARD_BG, borderColor: T.BORDER }}>
+                <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl"
+                  style={T.isDark ? { background: '#1b2441', color: '#adc5ff' } :
+                    { background: index === 0 ? '#eef5ff' : '#eaf8f4', color: index === 0 ? '#094fee' : '#087558' }}>
+                  <Icon size={19} strokeWidth={2.1} />
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-extrabold leading-snug tracking-tight md:text-base" style={{ color: T.DARK }}>{title}</h3>
+                  <p className="mt-1 text-[13px] font-medium leading-[1.45] md:text-sm"
+                    style={{ color: T.isDark ? T.QUOTE : '#52617a' }}>{desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 const IMAGES   = ['/New%20Image%201.PNG', '/New%20Image%202.PNG', '/New%20Image%203.PNG', '/New%20Image%204.PNG', '/New%20Image%205.PNG', '/New%20Image%206.PNG'];
 const VIDEOS   = ['https://player.vimeo.com/video/1182421154', 'https://player.vimeo.com/video/1182421156'];
@@ -710,8 +756,8 @@ const MEMBER_FAQ = [
   },
   {
     "q": "Is the membership fee refundable?",
-    "a": "No i seen that they refund only in group services money, entry fee is non refundable",
-    "by": "Kalyan Shetty"
+    "a": SLOT_REFUND + ". If you paid and didn’t get a slot, message an admin within 7 days of payment.",
+    "by": "Datespot"
   },
   {
     "q": "Is this worth trying? Can i get dating or even more then that?",
@@ -728,7 +774,7 @@ function FAQ() {
     <section className="py-3" aria-labelledby="trust-faq-heading">
       <div className="mb-2">
         <h2 id="trust-faq-heading" className="ds-heading" style={{ color: T.DARK }}>Frequently Asked Questions</h2>
-        <p className="text-sm mt-1 font-semibold" style={{ color: T.MUTED }}>Answered by our Group members</p>
+        <p className="text-sm mt-1 font-semibold" style={{ color: T.MUTED }}>Answers from members and Datespot</p>
       </div>
       <div className="rounded-2xl overflow-hidden" style={{ background: T.CARD_BG, border: '1px solid rgba(25,68,241,.18)' }}>
         {items.map((item, i) => (
@@ -851,14 +897,9 @@ const APP_THEME: TTheme = {
   ...LIGHT_THEME, PAGE_BG: '#fff', MUTED: '#52617A', BORDER: '#D6DFEC', isDark: false,
 };
 // Start with the compact excerpt shown in the design. The sheet keeps all six original reviews.
-const MOBILE_REVIEWS = [REVIEWS[3], ...REVIEWS.slice(0, 3), ...REVIEWS.slice(4, MEMBER_PHOTOS.length)];
-const BENEFITS = [
-  { icon: MessageCircle, label: 'Daily chats' },
-  { icon: Video, label: 'Video & voice calls' },
-  { icon: MapPin, label: 'In-person meetups' },
-  { icon: Users, label: 'Member community' },
-  { icon: Headset, label: 'Friendly admin support' },
-];
+const MOBILE_REVIEWS = [3, 0, 1, 2, 4, 5].map(index => ({
+  ...REVIEWS[index], photo: MEMBER_PHOTOS[index],
+}));
 
 function MobileApp() {
   const T = APP_THEME;
@@ -873,16 +914,7 @@ function MobileApp() {
       style={{ color: T.DARK, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <MobileHome images={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} />
       <div className="mx-auto max-w-md px-4">
-        <section className="pt-5">
-          <h2 className="ds-heading mb-2">What you get</h2>
-          <ul className="divide-y divide-slate-200">
-            {BENEFITS.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex min-h-12 items-center gap-3 px-1 py-3 font-bold">
-                <Icon className="shrink-0 text-[#076cec]" size={23} aria-hidden="true" />{label}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MembershipDetails />
         <section className="mt-8 rounded-[18px] border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -1044,7 +1076,7 @@ function DesktopFAQ() {
     <div>
       <div className="text-center mb-8">
         <h2 className="text-3xl font-extrabold mb-2" style={{ color: T.DARK, letterSpacing: '-0.03em' }}>Frequently Asked Questions</h2>
-        <p className="text-base font-medium" style={{ color: T.MUTED }}>Answered by our Group members</p>
+        <p className="text-base font-medium" style={{ color: T.MUTED }}>Answers from members and Datespot</p>
       </div>
       <div className="space-y-3">
         {items.map((item, i) => (
@@ -1099,40 +1131,7 @@ function DesktopVersion({ onOpenPricing }: {
         <div className="mt-3"><SlotsCounter /></div>
       </section>
 
-      {/* What You Get — row list */}
-      <section className="max-w-5xl mx-auto px-8 pb-12">
-        <div className="text-center mb-10">
-          <h2 className="font-extrabold text-4xl mb-2" style={{ color: T.DARK, letterSpacing: '-0.04em' }}>What You Get</h2>
-          <p className="text-lg font-medium" style={{ color: T.MUTED }}>Everything inside the group, from day one</p>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {FEAT.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <motion.div key={i}
-                initial={{ opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }} transition={{ delay: i * 0.06 }}
-                className="flex items-center gap-4 rounded-2xl px-5 py-4"
-                style={{ background: T.CARD_BG, border: `1px solid ${f.c1}22`, boxShadow: T.isDark ? 'none' : '0 1px 8px rgba(0,0,0,0.05)' }}>
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: `${f.c1}` }}>
-                  <Icon className="w-5 h-5 text-white" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-bold text-sm" style={{ color: T.DARK }}>{f.title}</div>
-                  <div className="text-xs font-medium mt-0.5" style={{ color: T.MUTED }}>{f.desc}</div>
-                </div>
-                {f.badge && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full shrink-0"
-                    style={{ background: `${f.c1}22`, color: f.c1, border: `1px solid ${f.c1}40` }}>
-                    {f.badge}
-                  </span>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
+      <MembershipDetails desktop />
 
       {/* Admin + Why Trust side by side */}
       <section className="max-w-5xl mx-auto px-8 pb-12 grid grid-cols-2 gap-8">

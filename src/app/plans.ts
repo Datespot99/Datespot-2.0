@@ -1,5 +1,7 @@
 // Single source of truth for the three membership plans.
 // Slot caps are per calendar month (IST) and are enforced by google-apps-script/Code.gs.
+export const SLOT_REFUND = "100% refundable if you don't get slots";
+
 export type PlanId = 'monthly' | 'six' | 'year';
 
 export type Plan = {

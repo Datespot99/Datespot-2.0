@@ -147,7 +147,7 @@ export default function PaymentModal({ planId, onClose }: { planId: PlanId; onCl
                       <QRCodeSVG value={upiUrl} size={148} level="H" />
                     </div>
                     <p className="mb-2 flex items-center justify-center gap-1.5 text-center text-[11px] font-medium text-slate-600">
-                      <CreditCard className="h-3 w-3" style={{ color: B1 }} /> Scan with any UPI app. {formatINR(plan.amount)} is pre-filled.
+                      <CreditCard className="h-3 w-3" style={{ color: B1 }} /> Scan to pay. {formatINR(plan.amount)} is pre-filled.
                     </p>
                   </motion.div>
                 ) : (
@@ -167,6 +167,11 @@ export default function PaymentModal({ planId, onClose }: { planId: PlanId; onCl
                   </motion.div>
                 )}
               </AnimatePresence>
+              <div className="ds-upi-apps">
+                <img src="/upi-apps-accepted.webp" width={130} height={27}
+                  alt="Paytm, Google Pay and PhonePe" />
+                <span>All UPI apps are accepted</span>
+              </div>
               <div className="pt-2" style={{ borderTop: `1px solid ${B1}12` }}>
                 <p className="mb-2 text-center text-[11px] font-medium text-slate-600">
                   After paying, upload your payment screenshot to continue.

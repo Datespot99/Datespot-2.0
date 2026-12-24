@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, Lock, CalendarClock, Send, ShieldCheck } from 'lucide-react';
-import { PLANS, formatINR, type Plan, type PlanId } from './plans';
+import { PLANS, SLOT_REFUND, formatINR, type Plan, type PlanId } from './plans';
 import { useSlots } from './slots';
 
 export type PricingTheme = { DARK: string; MUTED: string; CARD_BG: string; isDark: boolean };
@@ -24,64 +24,56 @@ function useColors(theme: PricingTheme) {
   };
 }
 
-// ─── Mobile: one compact selectable list + a single confirm button ───────────
-function CompactPicker({ theme, onChoose }: { theme: PricingTheme; onChoose: (id: PlanId) => void }) {
+// One price and one availability figure per term. Never switch to a different
+// price automatically if the selected plan sells out while the sheet is open.
+function CompactPicker({ onChoose }: { onChoose: (id: PlanId) => void }) {
   const { slots } = useSlots();
-  const c = useColors(theme);
-  const firstOpen = PLANS.find(p => slots[p.id] > 0)?.id ?? 'six';
-  const [picked, setPicked] = useState<PlanId>(slots.six > 0 ? 'six' : firstOpen);
+  const [picked, setPicked] = useState<PlanId>(() =>
+    PLANS.find(p => p.recommended && slots[p.id] > 0)?.id ??
+    PLANS.find(p => slots[p.id] > 0)?.id ?? 'six'
+  );
   const plan = PLANS.find(p => p.id === picked)!;
   const soldOut = slots[picked] <= 0;
 
-  const accent = '#096BEB';
   return (
-    <div>
-      <h2 id="pricing-heading" className="pr-8 text-[clamp(23px,7vw,30px)] font-extrabold leading-tight tracking-tight" style={{ color: c.ink }}>Choose your plan</h2>
-      <p className="mt-1.5 text-base font-medium" style={{ color: c.sub }}>All plans include full group access.</p>
-
-      <div role="radiogroup" aria-labelledby="pricing-heading" className="mt-6 flex flex-col gap-3">
+    <div className="ds-plans">
+      <h2 id="pricing-heading">
+        <img src="/datespot-logo.webp" alt="" width={34} height={34} />
+        Choose your plan
+      </h2>
+      <p className="ds-plan-sub">Full group access with a one-time payment.</p>
+      <div role="radiogroup" aria-labelledby="pricing-heading" className="ds-options">
         {PLANS.map(p => {
           const left = Math.min(slots[p.id], p.monthlySlots);
           const out = left <= 0;
-          const on = picked === p.id;
+          const selected = !out && picked === p.id;
           return (
-            <button key={p.id} type="button" role="radio" aria-checked={on} disabled={out} onClick={() => setPicked(p.id)}
-              className="flex min-h-19 items-center gap-2 rounded-2xl bg-white px-3 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 min-[370px]:gap-4 min-[370px]:px-4"
-              style={{ backgroundColor: on ? '#EAF4FF' : '#fff', boxShadow: on ? `inset 0 0 0 2px ${accent}` : 'inset 0 0 0 1px #C2CDDC' }}>
-              <span className="size-5 shrink-0 rounded-full border-2 bg-white"
-                style={{ borderColor: on ? accent : '#8492A9', borderWidth: on ? 6 : 2 }} />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-base font-extrabold min-[370px]:text-lg">{p.name}</span>
-                  {p.recommended && (
-                    <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: accent }}>Popular</span>
-                  )}
-                </span>
-                <span className="mt-0.5 block text-sm font-semibold" style={{ color: c.sub }}>
-                  {out ? 'Sold out this month'
-                    : p.savings ? `Save ${formatINR(p.savings)}` : `${p.duration} of access`}
-                </span>
+            <label className="ds-option" key={p.id}>
+              <input type="radio" name="membership" value={p.id} checked={selected} disabled={out}
+                onChange={() => setPicked(p.id)} />
+              <span className="ds-check" aria-hidden="true">
+                {selected && <Check size={14} strokeWidth={3.5} />}
               </span>
-              <span className="shrink-0 text-right">
-                <span className="block text-xl font-extrabold leading-tight">{formatINR(p.amount)}</span>
-                {!out && <span className="block text-[11px] font-semibold" style={{ color: c.sub }}>{left} slots left</span>}
+              <span className="ds-period">
+                <span>{p.duration}{p.recommended && !out && <small>Popular</small>}</span>
+                <span>{out ? 'Sold out this month' : left + (left === 1 ? ' slot left' : ' slots left')}</span>
               </span>
-            </button>
+              <span className="ds-cost">
+                <strong>{formatINR(p.amount)}</strong>
+                {p.savings && !out && <span title="Compared with monthly payments">Save {formatINR(p.savings)}</span>}
+              </span>
+            </label>
           );
         })}
       </div>
-      <p className="mt-4 text-sm font-medium" style={{ color: c.sub }}>Savings compared with monthly payments.</p>
-      <button type="button" disabled={soldOut} onClick={() => onChoose(picked)}
-        className="mt-6 flex min-h-14 w-full flex-wrap items-center justify-center gap-2 rounded-[18px] px-3 py-3 font-extrabold text-white enabled:active:scale-[.98] disabled:cursor-not-allowed"
-        style={{ background: soldOut ? '#EAF4FF' : accent, color: soldOut ? '#114CB0' : '#fff' }}>
-        {soldOut
-          ? 'Sold out this month'
-          : <>Continue · {formatINR(plan.amount)} <ArrowRight size={20} /></>}
+      <p className="ds-refund"><ShieldCheck size={17} aria-hidden="true" />{SLOT_REFUND}</p>
+      <button type="button" className="ds-continue" disabled={soldOut}
+        onClick={() => onChoose(picked)} aria-live="polite">
+        {soldOut ? 'Sold out this month' : <>Continue · {formatINR(plan.amount)} <ArrowRight size={22} strokeWidth={2.5} /></>}
       </button>
-      <div className="mt-4 text-center text-sm font-semibold" style={{ color: c.sub }}>
-        <Lock size={15} className="mr-1.5 inline align-text-bottom" /> Pay with UPI ·{' '}
-        <a href="/refund/" className="underline underline-offset-2">Refund policy</a>
-        <p className="mt-1 text-xs font-medium">Non-refundable once the link is delivered</p>
+      <div className="ds-policy">
+        <Lock size={15} aria-hidden="true" /> Pay with UPI <span aria-hidden="true">·</span>
+        <a href="/refund/">Refund policy</a>
       </div>
     </div>
   );
@@ -201,7 +193,7 @@ function PremiumGrid({ theme, onChoose }: { theme: PricingTheme; onChoose: (id: 
         {PLANS.map((plan, i) => <PremiumCard key={plan.id} plan={plan} theme={theme} onChoose={onChoose} index={i} />)}
       </div>
       <p className="mt-6 text-center text-xs font-medium" style={{ color: c.sub }}>
-        Prices in INR. Fees are non-refundable once the Telegram link is delivered.{' '}
+        <strong>{SLOT_REFUND}</strong> ·{' '}
         <a href="/refund/" className="font-bold underline" style={{ color: c.blueText }}>Refund policy</a>
         {' · '}
         <a href="/terms/" className="font-bold underline" style={{ color: c.blueText }}>Terms</a>
@@ -215,7 +207,7 @@ export default function PricingSection({ theme, onChoose, wide }: {
 }) {
   return (
     <section id="pricing" aria-labelledby="pricing-heading">
-      {wide ? <PremiumGrid theme={theme} onChoose={onChoose} /> : <CompactPicker theme={theme} onChoose={onChoose} />}
+      {wide ? <PremiumGrid theme={theme} onChoose={onChoose} /> : <CompactPicker onChoose={onChoose} />}
     </section>
   );
 }

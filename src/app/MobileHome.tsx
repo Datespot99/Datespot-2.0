@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { SLOT_REFUND } from './plans';
 import useEmblaCarousel from 'embla-carousel-react';
 import { useReducedMotion } from 'motion/react';
 import { ArrowRight, ChevronRight, HelpCircle, X } from 'lucide-react';
 
-type Review = { name: string; area: string; text: string };
+type Review = { photo: string; name: string; area: string; text: string };
 
 function useSlider() {
   const reduced = useReducedMotion();
@@ -94,11 +95,15 @@ function InfoSheet({ title, children, onDismiss }: {
 }
 
 function ReviewCard({ review, excerpt }: { review: Review; excerpt?: string }) {
-  const initials = review.name.split(' ').map(word => word[0]).join('');
+  const [failed, setFailed] = useState(false);
   return (
     <figure className="ds-review">
       <figcaption>
-        <span className="ds-initials" aria-hidden="true">{initials}</span>
+        <span className="ds-initials" aria-hidden="true">
+          {failed ? review.name.split(' ').map(word => word[0]).join('') :
+            <img src={review.photo} alt="" width={32} height={32} loading="lazy"
+              className="size-8 rounded-full object-cover" draggable={false} onError={() => setFailed(true)} />}
+        </span>
         <strong>{review.name}</strong>
         <span className="ds-area">· {review.area}</span>
         <span className="ds-quotes" aria-hidden="true">“</span>
@@ -173,7 +178,7 @@ export default function MobileHome({ images, reviews, onJoin }: {
             <li>Pay the plan amount using UPI and select your payment screenshot.</li>
             <li>Enter your details to open Telegram. An admin checks payments manually.</li>
           </ol>
-          <p className="mt-4 text-sm text-slate-600">Fees are non-refundable once the group link is delivered. <a href="/refund/" className="underline">Refund policy</a></p>
+          <p className="mt-4 text-sm text-slate-600">{SLOT_REFUND}. <a href="/refund/" className="underline">Refund policy</a></p>
         </InfoSheet>
       )}
     </>
