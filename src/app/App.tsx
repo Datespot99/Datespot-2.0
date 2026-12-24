@@ -5,6 +5,7 @@ import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
 import { PLANS, SLOT_REFUND, formatINR, type PlanId } from './plans';
 import { loadMember, saveMember } from './member';
+import { registerMember } from './slots';
 
 import { motion, AnimatePresence, animate, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import {
@@ -899,8 +900,22 @@ function SignupGate({ children }: { children: React.ReactNode }) {
   const [phone, setPhone] = useState('');
   const [isAdult, setIsAdult] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  // Existing visitors who completed the old local-only gate are synced once too.
+  useEffect(() => {
+    if (!member) return;
+    const key = 'ds_sheet_signup_v1_' + member.phone;
+    try { if (localStorage.getItem(key) === '1') return; } catch { /* continue */ }
+    let active = true;
+    void registerMember(member).then(() => {
+      if (!active) return;
+      try { localStorage.setItem(key, '1'); } catch { /* optional marker */ }
+    }).catch(() => { /* retry on the next visit */ });
+    return () => { active = false; };
+  }, [member]);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const cleanName = name.trim().replace(/\s+/g, ' ');
     const cleanPhone = phone.replace(/\D/g, '');
@@ -908,8 +923,18 @@ function SignupGate({ children }: { children: React.ReactNode }) {
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter a valid 10-digit mobile number.'); return; }
     if (!isAdult) { setError('Please confirm you are 18 or older.'); return; }
     const details = { name: cleanName, phone: cleanPhone };
-    saveMember(details);
-    setMember(details);
+    setSubmitting(true);
+    setError('');
+    try {
+      await registerMember(details);
+      try { localStorage.setItem('ds_sheet_signup_v1_' + cleanPhone, '1'); } catch { /* optional marker */ }
+      saveMember(details);
+      setMember(details);
+    } catch {
+      setError('Could not save your details. Check your internet connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (member) return <>{children}</>;
@@ -950,9 +975,9 @@ function SignupGate({ children }: { children: React.ReactNode }) {
             I confirm that I am 18 years or older.
           </label>
           {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
-          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold text-white shadow-md"
+          <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:cursor-wait disabled:opacity-70"
             style={{ background: B1 }}>
-            Continue <ArrowRight className="h-4 w-4" />
+            {submitting ? 'Saving your details…' : 'Continue'} <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-xs leading-relaxed text-slate-400">
             By continuing, you agree to our <a href="/terms/" className="underline">Terms</a> and <a href="/privacy/" className="underline">Privacy Policy</a>.
