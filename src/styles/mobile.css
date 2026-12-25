@@ -14,13 +14,41 @@
 
 .ds-mobile :focus-visible { outline: 3px solid #578df5; outline-offset: -3px; }
 .ds-mobile button, .ds-mobile a { -webkit-tap-highlight-color: transparent; }
+/* The skyline follows the copy. The gallery takes the remaining space on short phones. */
 .ds-home {
-  max-width: 520px;
-  margin: 0 auto;
-  padding-top: max(8px, env(safe-area-inset-top));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  min-height: min(100svh, 155vw + 166px, 920px);
   text-align: center;
+  background: linear-gradient(#fcfcff 0%, #f8faff 78%, transparent 100%);
+  isolation: isolate;
+}
+.ds-intro {
+  position: relative;
+  padding: max(clamp(8px, 2.65vw, 14px), env(safe-area-inset-top)) 0 clamp(26px, 10.4vw, 50px);
+}
+.ds-skyline {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  margin-inline: auto;
+  width: min(100%, 620px);
+  height: 117%;
+  opacity: .32;
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(black 90%, transparent);
+}
+@media (min-width: 621px) {
+  .ds-skyline {
+    mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent),
+                linear-gradient(black 90%, transparent);
+    mask-composite: intersect;
+  }
 }
 .ds-brand, .ds-actions, .ds-reviews {
+  width: 100%;
   max-width: 448px;
   margin-inline: auto;
   padding-inline: var(--ds-pad);
@@ -28,8 +56,8 @@
 .ds-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 23px;
+  gap: 9px;
+  font-size: clamp(21px, 6.1vw, 26px);
   font-weight: 800;
   letter-spacing: -.045em;
 }
@@ -37,70 +65,101 @@
 .ds-theme-button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
   margin-left: auto;
+  border-radius: 50%;
   cursor: pointer;
+  position: relative;
 }
+.ds-theme-button::before { content: ''; position: absolute; inset: -4px; }
 .ds-home h1 {
-  margin: clamp(9px, 1.5svh, 16px) 0 0;
-  font-size: clamp(28px, 9.55vw, 43px);
-  line-height: 1.025;
+  margin: clamp(12px, 4.6vw, 23px) 0 0;
+  font-size: clamp(28px, 9.6vw, 45px);
+  line-height: 1.055;
   font-weight: 800;
-  letter-spacing: -.053em;
+  letter-spacing: -.055em;
   color: #050e2b;
 }
-.ds-home h1 span { color: #0065f7; }
+.ds-home h1 span {
+  display: inline-block;
+  position: relative;
+  color: #0065f7;
+  font-size: 1.11em;
+  letter-spacing: -.06em;
+}
+.ds-swoosh, .ds-flight {
+  position: absolute;
+  color: #539aff;
+  pointer-events: none;
+}
+.ds-swoosh { width: 60%; left: 20%; top: 111%; }
+.ds-flight { width: 38%; left: 101%; top: 6%; opacity: .82; }
 .ds-subtitle {
-  margin: 8px 10px 0;
-  font-size: clamp(12px, 3.92vw, 17px);
+  margin: clamp(18px, 5.85vw, 27px) 10px 0;
+  font-size: clamp(12px, 3.87vw, 17px);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -.028em;
-  color: var(--ds-muted);
+  letter-spacing: -.026em;
+  color: #334b76;
 }
 .ds-gallery {
-  --photo-height: clamp(288px, min(121vw, 100svh - 340px), 540px);
-  margin-top: clamp(12px, 2.4svh, 22px);
-  background: radial-gradient(ellipse 56% 50% at 50% 46%, #d3edff 0%, #ebf7ff 73%, transparent 100%);
+  width: min(100%, 520px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse closest-side, #d8e9ff 0%, #eaf3ff 68%, transparent 100%);
+}
+.ds-gallery-window {
+  position: relative;
+  flex: 1;
+  min-height: 248px;
+  margin-block: -12px;
+  overflow: hidden;
+}
+/* The rail has room for the card shadows but the bitmap always uses its native ratio. */
+.ds-gallery-track {
+  position: absolute;
+  inset: 12px 0;
+  display: flex;
+  gap: 12px;
+  touch-action: pan-y pinch-zoom;
 }
 .ds-shot {
-  flex: 0 0 calc(var(--photo-height) * 1170 / 2532 + 12px);
-  height: var(--photo-height);
-  min-width: 0;
-  padding: 0 6px;
+  position: relative;
+  flex: 0 0 auto;
+  aspect-ratio: 1170 / 2532;
+  height: 100%;
 }
 .ds-frame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: clamp(16px, 5.4vw, 25px);
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(15px, 5.5vw, 26px);
   overflow: hidden;
   background: white;
-  box-shadow: 0 0 0 2px #fff, 0 4px 24px #4b97ef1c;
-  transform: scale(.82);
-  opacity: .88;
+  box-shadow: 0 0 0 2px white, 0 5px 14px #325ba727;
+  transform: scale(.83);
 }
 .ds-frame img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.ds-frame[data-position="previous"] { transform-origin: center right; }
-.ds-frame[data-position="next"] { transform-origin: center left; }
-.ds-frame[data-position="current"] { transform: scale(1); opacity: 1; }
+.ds-frame[data-position="previous"] { transform-origin: center right; transform: scale(.83) rotate(-2deg); }
+.ds-frame[data-position="next"] { transform-origin: center left; transform: scale(.83) rotate(2deg); }
+.ds-frame[data-position="current"] { transform: none; box-shadow: 0 0 0 2.5px white, 0 6px 18px #3973cb38; }
 .ds-frame button { position: absolute; inset: 0; width: 100%; }
-.ds-dots { display: flex; justify-content: center; margin-top: 3px; }
-.ds-dots button { height: 38px; width: 26px; display: grid; place-items: center; }
-.ds-dots span { width: 7px; height: 7px; border-radius: 8px; background: #9ba6b7; }
-.ds-dots [aria-current] span { width: 23px; background: var(--ds-blue); }
+.ds-dots { display: flex; justify-content: center; padding-block: 2px; }
+.ds-dots button { height: 42px; width: 25px; display: grid; place-items: center; }
+.ds-dots span { width: 7px; height: 7px; border-radius: 8px; background: #91a3bf; }
+.ds-dots [aria-current] span { width: 22px; background: var(--ds-blue); }
+.ds-actions { padding-inline: clamp(16px, 5.8vw, 25px); }
 .ds-join {
-  margin-top: clamp(8px, 2svh, 20px);
   width: 100%;
-  min-height: clamp(48px, 6.3svh, 56px);
+  min-height: clamp(48px, 6.6svh, 56px);
   padding: 10px 16px;
-  background: linear-gradient(105deg,#054afb,#0841ef);
+  background: linear-gradient(105deg, #0055ff, #0740eb);
+  box-shadow: 0 6px 14px -6px #0756ff66;
   color: #fff;
   border-radius: 15px;
   font-weight: 800;
-  font-size: clamp(18px, 5.4vw, 23px);
+  font-size: clamp(18px, 5.3vw, 23px);
   letter-spacing: -.035em;
   display: flex;
   align-items: center;
@@ -133,11 +192,11 @@
   .ds-sheet[open] { animation: ds-reveal .2s ease-out; }
   @keyframes ds-reveal { from { transform: translateY(24px); opacity: .35; } }
 }
-@media (max-height: 710px) {
-  .ds-home h1 { font-size: min(9.2vw, 33px); margin-top: 6px; }
-  .ds-subtitle { margin-top: 5px; font-size: min(3.9vw, 15px); }
-  .ds-gallery { margin-top: 12px; --photo-height: clamp(256px, min(115vw, 100svh - 303px), 405px); }
-  .ds-join { margin-top: 5px; }
+@media (max-height: 650px) {
+  .ds-intro { padding-bottom: clamp(22px, 8.5vw, 33px); }
+  .ds-home h1 { font-size: min(9.4vw, 34px); margin-top: 10px; }
+  .ds-subtitle { font-size: min(3.87vw, 15px); margin-top: 18px; }
+  .ds-dots { padding-block: 0; }
 }
 @media (max-width: 350px) {
   .ds-review figcaption { gap: 5px; font-size: 14px; }
@@ -379,6 +438,9 @@
   --ds-blue: #80b6ff;
   --ds-muted: #afbed6;
 }
+.ds-mobile.dark .ds-home { background: none; }
+.ds-mobile.dark .ds-skyline { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+.ds-mobile.dark .ds-subtitle { color: var(--ds-muted); }
 .ds-mobile.dark .ds-home h1 { color: inherit; }
 .ds-mobile.dark .ds-home h1 span { color: #72acff; }
 .ds-mobile.dark .ds-gallery { background: radial-gradient(ellipse closest-side, #133877, transparent); }

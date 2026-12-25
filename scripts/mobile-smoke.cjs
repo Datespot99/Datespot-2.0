@@ -64,7 +64,7 @@ async function smoke() {
       await messages.locator('li[aria-hidden=false]').getByText('Fake or AI profiles').waitFor();
       assert.ok(await messages.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     };
-    for (const [width,height] of [[320,568],[375,667],[390,844],[412,915]]) {
+    for (const [width,height] of [[320,568],[360,604],[375,667],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
       await page.goto(url);
       // The site now requires signup before the member experience is visible.
@@ -81,9 +81,17 @@ async function smoke() {
       assert.equal(await page.locator('.ds-brand a[href="#faq"]').count(), 0);
       const layout = await page.evaluate(async () => {
         const img = document.querySelector('.ds-frame[data-position=current] img');
-        await img.decode();
+        const sky = document.querySelector('.ds-skyline');
+        await Promise.all([img.decode(), sky.decode(), document.fonts.ready]);
         const dims = el => el.getBoundingClientRect();
+        const subtitle = dims(document.querySelector('.ds-subtitle'));
         return {
+          skyOpacity: Number(getComputedStyle(sky).opacity),
+          skyBehindGallery: dims(sky).bottom > dims(img).top && subtitle.bottom < dims(img).top,
+          flightRight: Math.round(dims(document.querySelector('.ds-flight')).right),
+          titleClearance: Math.round(subtitle.top - dims(document.querySelector('.ds-swoosh')).bottom),
+          photoHeight: Math.round(dims(img).height),
+          linksBottom: Math.round(dims(document.querySelector('.ds-links')).bottom),
           width: document.documentElement.scrollWidth,
           ctaBottom: Math.round(dims(document.querySelector('.ds-join')).bottom),
           reviews: Math.round(dims(document.querySelector('#reviews')).height),
@@ -93,6 +101,9 @@ async function smoke() {
       });
       console.log(width, height, layout);
       assert.ok(layout.width <= width && layout.ctaBottom <= height);
+      assert.equal(layout.skyOpacity, 0.32);
+      assert.ok(layout.skyBehindGallery && layout.flightRight <= width && layout.titleClearance >= 0);
+      assert.ok(layout.photoHeight >= 220 && layout.linksBottom <= height + 1);
       assert.ok(layout.reviews < 180 && layout.aspectError < 0.01);
       assert.equal(layout.fit,'contain');
       assert.equal(await page.locator('nav[aria-label=Main],.ds-gallery [aria-label^=Enlarge]').count(),0);
@@ -104,6 +115,7 @@ async function smoke() {
         await page.reload();
         await button('Switch to light mode').waitFor();
         assert.equal(await color(page.locator('.ds-mobile')), 'rgb(10, 17, 32)');
+        await page.locator('.ds-skyline').evaluate(img => img.decode());
         await button('How it works').click();
         const guide = page.locator('dialog[open]');
         await guide.waitFor();
@@ -146,6 +158,7 @@ async function smoke() {
     }
     await button('Show preview 2').click();
     await page.locator('.ds-dots button:nth-child(2)[aria-current=true]').waitFor();
+    assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/New Image 4.PNG');
     await button('How it works').click();
     await page.locator('dialog[open]').waitFor();
     await button('Close').click();

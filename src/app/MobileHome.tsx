@@ -9,8 +9,8 @@ function Gallery({ images }: { images: string[] }) {
   const { ref, api, active, onKeyDown } = useSlider();
   return (
     <section aria-label="Group screenshots" aria-roledescription="carousel" className="ds-gallery">
-      <div ref={ref} className="overflow-hidden" onKeyDown={onKeyDown} tabIndex={0}>
-        <div className="flex touch-pan-y items-center">
+      <div ref={ref} className="ds-gallery-window" onKeyDown={onKeyDown} tabIndex={0}>
+        <div className="ds-gallery-track">
           {images.map((src, i) => {
             const current = active === i;
             const prev = (active + images.length - 1) % images.length === i;
@@ -125,12 +125,28 @@ export default function MobileHome({ images, reviews, onJoin, themeToggle }: {
   return (
     <>
       <header className="ds-home">
-        <div className="ds-brand">
-          <img src="/datespot-logo.webp" alt="" width={36} height={36} />Datespot
-          {themeToggle}
+        <div className="ds-intro">
+          <img className="ds-skyline" src="/bangalore-skyline.webp" alt="" width={1536} height={1024} draggable={false} />
+          <div className="ds-brand">
+            <img src="/datespot-logo.webp" alt="" width={36} height={36} />Datespot
+            {themeToggle}
+          </div>
+          <h1>Meet Women in<br />
+            <span>Bangalore
+              <svg className="ds-swoosh" viewBox="0 0 152 18" aria-hidden="true" fill="none"
+                stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
+                <path d="M2 15Q80 -2 150 3M46 15Q99 5 139 9" />
+              </svg>
+              <svg className="ds-flight" viewBox="0 0 102 58" aria-hidden="true" fill="none">
+                <path d="M2 50C22 58 55 43 49 24C47 16 41 14 37 21C29 13 22 22 26 29C36 45 59 45 76 23"
+                  stroke="currentColor" strokeDasharray="3 3.4" strokeWidth="1.65" strokeLinecap="round" />
+                <path d="M71 11 98 2Q101 1 100 5L94 29Q93 32 90 30L81 22 77 25 77 18 94 7 74 15 71 14Q68 12 71 11Z"
+                  fill="currentColor" />
+              </svg>
+            </span>
+          </h1>
+          <p className="ds-subtitle">Private Telegram Group. Since 2022</p>
         </div>
-        <h1>Meet Women in<br /><span>Bangalore</span></h1>
-        <p className="ds-subtitle">Private Telegram Group. Since 2022</p>
         <Gallery images={images} />
         <div className="ds-actions">
           <button type="button" onClick={onJoin} aria-haspopup="dialog" className="ds-join">
