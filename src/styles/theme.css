@@ -6,7 +6,7 @@ html {
 
 :root {
   --font-size: 16px;
-  --background: #ffffff;
+  --background: #f8f8f8;
   --foreground: oklch(0.145 0 0);
   --card: #ffffff;
   --card-foreground: oklch(0.145 0 0);

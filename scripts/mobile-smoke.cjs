@@ -41,6 +41,23 @@ async function smoke() {
       assert.equal(await telegram.getAttribute('href'),'https://t.me/subhash8055g');
       assert.doesNotMatch(await page.locator('body').innerText(),/one[\s-]*night[\s-]*stands?/i);
     };
+    const messages = page.locator('[aria-labelledby="excluded"]');
+    const currentMessage = messages.locator('li[aria-hidden=false] h3');
+    const checkMembership = async () => {
+      const included = page.locator('[aria-labelledby="included"]');
+      assert.equal(await included.locator('li').count(), 6);
+      assert.equal(await included.locator('p').count(), 0);
+      assert.equal(await messages.locator('li').count(), 4);
+      assert.equal(await currentMessage.count(), 1);
+      // Reduced motion starts paused. The dots and arrow keys still work.
+      await button('Play messages').waitFor();
+      await messages.locator('button[aria-current]').waitFor();
+      await messages.getByRole('button', {name: /^Show message 2/}).click();
+      await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor();
+      await messages.getByRole('group').press('ArrowLeft');
+      await messages.locator('li[aria-hidden=false]').getByText('Fake or AI profiles').waitFor();
+      assert.ok(await messages.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    };
     for (const [width,height] of [[320,568],[375,667],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
       await page.goto(url);
@@ -70,8 +87,8 @@ async function smoke() {
       assert.ok(layout.reviews < 180 && layout.aspectError < 0.01);
       assert.equal(layout.fit,'contain');
       assert.equal(await page.locator('nav[aria-label=Main],.ds-gallery [aria-label^=Enlarge]').count(),0);
-      assert.equal(await page.locator('[aria-labelledby="included"] li').count(),6);
-      assert.equal(await page.locator('[aria-labelledby="excluded"] li').count(),4);
+      assert.equal(await page.locator('.ds-mobile').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(248, 248, 248)');
+      await checkMembership();
       await page.locator('#reviews [aria-hidden=false] img').evaluate(img => img.decode());
       await checkContact();
       await button('Join Now').click();
@@ -136,12 +153,24 @@ async function smoke() {
     await page.setViewportSize({width:1440,height:960});
     await page.reload();
     await button('Join Datespot Now').waitFor();
+    await checkMembership();
     await checkContact();
     const desktop = await page.locator('img[alt="Reviewer profile"]').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
     assert.deepEqual(photos,[3,0,1,2,4,5].map(i => desktop[i]));
     await button('Join Datespot Now').click();
     await page.getByText(refund,{exact:true}).waitFor();
     await page.getByText('24 / 50 left',{exact:true}).waitFor();
+    // Reload with motion enabled to exercise automatic rotation in the production bundle.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({width:390,height:844});
+    await page.mouse.move(1, 1);
+    await page.reload();
+    await button('Pause messages').waitFor();
+    await messages.scrollIntoViewIfNeeded();
+    await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor({timeout: 12000});
+    await button('Pause messages').click();
+    await button('Play messages').waitFor();
+    console.log('PASS: membership list, manual navigation, reduced motion, autoplay and pause');
     assert.deepEqual(errors,[]);
     console.log('PASS: gallery, reviewer photos, benefits, refund, plans, QR and UPI tabs, sold-out state and desktop stock');
   } finally {

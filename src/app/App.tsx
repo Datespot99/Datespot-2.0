@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import MobileHome from './MobileHome';
+import { useSlider } from './useSlider';
 import { SlotsProvider, useSlots } from './slots';
 import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
@@ -15,7 +16,7 @@ import {
   Heart, Camera, UserCheck, Tv2, BellRing,
   Lock, Headphones, ChevronDown,
   CreditCard, Send, Sun, Moon,
-  Headset, Video, Maximize2, Minimize2, Wallet, MessagesSquare, BotOff,
+  Check, Maximize2, Minimize2,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -53,7 +54,7 @@ const DARK_THEME = {
   DOT_BG: '#000000',
 };
 const LIGHT_THEME = {
-  PAGE_BG:  '#F5F3F3',
+  PAGE_BG:  'var(--background)',
   DARK:     '#08122A',
   MUTED:    '#5A6899',
   CARD_BG:  '#FFFFFF',
@@ -106,56 +107,101 @@ const MUTED   = DARK_THEME.MUTED;
 const CARD_BG = DARK_THEME.CARD_BG;
 const DOT_BG  = DARK_THEME.DOT_BG;
 
-const MEMBERSHIP_DETAILS = [
-  {
-    id: 'included', title: 'What you get',
-    items: [
-      { icon: Video, title: 'Daily chat, voice & video calls', desc: 'Talk and get to know each other before you meet.' },
-      { icon: MapPin, title: 'Women from Karnataka only', desc: 'Connect with women from Bangalore and across the state.' },
-      { icon: Wallet, title: 'No extra or hidden charges', desc: 'The price you see covers your full membership.' },
-      { icon: Heart, title: 'Direct meets', desc: 'Meet in person when you both feel comfortable.' },
-      { icon: Lock, title: 'Private, members-only group', desc: 'Telegram encrypts messages in transit. Only group members can join the conversation.' },
-      { icon: Headset, title: 'Friendly admins to help you', desc: 'Message an admin anytime for a bro-to-bro chat.' },
-    ],
-  },
-  {
-    id: 'excluded', title: "What you won't get",
-    items: [
-      { icon: UserCheck, title: 'No fake or AI profiles', desc: 'Our admins personally verify every woman who joins.' },
-      { icon: Zap, title: 'No timepass', desc: 'Skip the swiping and start a conversation in the group.' },
-      { icon: MessagesSquare, title: 'No waiting to chat', desc: 'Talk to people who are online for quicker replies. Response times vary.' },
-      { icon: BotOff, title: 'No bots or automation', desc: 'People run the group and answer your messages.' },
-    ],
-  },
+const INCLUDED = [
+  'Private Telegram group access',
+  'Daily chats, voice and video calls',
+  'Connect with women in Karnataka',
+  'Meetups when you both agree',
+  'One price for the full membership',
+  'Direct support from admins',
 ];
 
-function MembershipDetails({ desktop = false }: { desktop?: boolean }) {
+const EXCLUDED = [
+  { title: 'Fake or AI profiles', text: 'Admins personally check each woman’s profile.' },
+  { title: 'Endless swiping', text: 'Meet people through daily group chats.' },
+  { title: 'Waiting for a match', text: 'Start a conversation as soon as you join.' },
+  { title: 'Automated replies', text: 'An admin answers your questions directly.' },
+];
+
+function MembershipDetails() {
   const T = useT();
+  const accent = T.isDark ? '#a5c0ff' : '#1856cf';
+  const { ref, api, active, onKeyDown, reduced } = useSlider();
+  const panel = useRef<HTMLDivElement>(null);
+  const visible = useInView(panel, { amount: 0.5 });
+  const [play, setPlay] = useState<boolean | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const playing = play ?? !reduced;
+  const rotating = playing && visible && !hovered && !dragging;
+
+  useEffect(() => {
+    if (!api) return;
+    const down = () => setDragging(true);
+    const up = () => setDragging(false);
+    api.on('pointerDown', down).on('pointerUp', up);
+    return () => { api.off('pointerDown', down).off('pointerUp', up); };
+  }, [api]);
+
+  // Give each message a full reading interval after a swipe or manual selection.
+  useEffect(() => {
+    if (!api || !rotating) return;
+    const timer = window.setTimeout(() => api.scrollNext(), 4500);
+    return () => window.clearTimeout(timer);
+  }, [api, active, rotating]);
+
   return (
-    <div className={desktop ? 'mx-auto max-w-5xl px-8 pb-12' : 'pt-6'}>
-      {MEMBERSHIP_DETAILS.map(({ id, title, items }, index) => (
-        <section key={id} aria-labelledby={id} className={index === 0 ? '' : desktop ? 'mt-10' : 'mt-6'}>
-          <h2 id={id} className={desktop ? 'mb-5 text-center text-3xl font-extrabold tracking-tight' : 'ds-heading mb-1'}
-            style={{ color: T.DARK }}>{title}</h2>
-          <ul className={desktop ? 'grid grid-cols-2 gap-3' : 'divide-y divide-slate-200'}>
-            {items.map(({ icon: Icon, title, desc }) => (
-              <li key={title} className={desktop ? 'flex items-start gap-4 rounded-2xl border p-5' : 'flex items-start gap-3 py-3'}
-                style={{ background: T.CARD_BG, borderColor: T.BORDER }}>
-                <span aria-hidden="true" className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl"
-                  style={T.isDark ? { background: '#1b2441', color: '#adc5ff' } :
-                    { background: index === 0 ? '#eef5ff' : '#eaf8f4', color: index === 0 ? '#094fee' : '#087558' }}>
-                  <Icon size={19} strokeWidth={2.1} />
-                </span>
-                <div>
-                  <h3 className="text-[15px] font-extrabold leading-snug tracking-tight md:text-base" style={{ color: T.DARK }}>{title}</h3>
-                  <p className="mt-1 text-[13px] font-medium leading-[1.45] md:text-sm"
-                    style={{ color: T.isDark ? T.QUOTE : '#52617a' }}>{desc}</p>
-                </div>
-              </li>
+    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-5 pt-6 md:grid-cols-2 md:gap-10 md:px-8 md:pt-0 md:pb-12"
+      style={{ color: T.DARK }}>
+      <section aria-labelledby="included">
+        <h2 id="included" className="ds-heading mb-2 md:mb-4">What you get</h2>
+        <ul>
+          {INCLUDED.map(item => (
+            <li key={item} className="flex items-start gap-2.5 py-2.5 text-[15px] leading-snug font-semibold tracking-tight border-b last:border-0 md:text-base"
+              style={{ borderColor: T.BORDER }}>
+              <Check size={18} strokeWidth={2.5} aria-hidden="true" className="mt-0.5 shrink-0" color={accent} />
+              {item}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex min-w-0 flex-col" aria-labelledby="excluded" aria-roledescription="carousel">
+        <h2 id="excluded" className="ds-heading mb-3 md:mb-4">What you won't get</h2>
+        <div ref={panel} className="flex min-w-0 flex-1 flex-col rounded-2xl border px-4 pt-4 pb-1 md:px-6 md:pt-6 md:pb-3"
+          style={{ background: T.CARD_BG, borderColor: T.BORDER }}
+          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
+          onPointerLeave={() => setHovered(false)}
+          onFocus={event => { if (event.target.matches(':focus-visible')) setPlay(false); }}
+          onKeyDown={onKeyDown}>
+          <div ref={ref} className="my-auto min-w-0 overflow-hidden" tabIndex={0} role="group"
+            aria-label="Swipe or use the arrow keys to change messages">
+            <ul className="flex touch-pan-y" aria-live={rotating ? 'off' : 'polite'}>
+              {EXCLUDED.map(({ title, text }, i) => (
+                <li key={title} className="min-w-0 flex-[0_0_100%] pr-2" aria-hidden={i !== active}>
+                  <h3 className="text-lg leading-tight font-bold tracking-tight md:text-2xl">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed md:text-base" style={{ color: T.isDark ? T.QUOTE : '#49566b' }}>
+                    {text}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="-mx-2 mt-1 flex items-center" style={{ color: accent }}>
+            {EXCLUDED.map(({ title }, i) => (
+              <button key={title} type="button" className="grid h-11 w-8 place-items-center"
+                aria-label={`Show message ${i + 1}: ${title}`} aria-current={i === active ? 'true' : undefined}
+                onClick={() => api?.scrollTo(i)}>
+                <span className={`h-1.5 rounded-full bg-current ${i === active ? 'w-5' : 'w-1.5 opacity-40'}`} />
+              </button>
             ))}
-          </ul>
-        </section>
-      ))}
+            <button type="button" className="ml-auto grid size-11 place-items-center rounded-full"
+              aria-label={playing ? 'Pause messages' : 'Play messages'}
+              onClick={() => setPlay(!playing)}>
+              {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -940,9 +986,9 @@ function SignupGate({ children }: { children: React.ReactNode }) {
   if (member) return <>{children}</>;
 
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-8"
+    <main className="grid min-h-screen place-items-center bg-background px-4 py-8"
       style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8"
+      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-[#fdfdfd] p-6 shadow-lg sm:p-8"
         aria-labelledby="signup-heading">
         <div className="mb-6 flex items-center justify-center gap-3">
           <img src="/datespot-logo.webp" alt="" className="h-11 w-11 rounded-xl object-cover" />
@@ -991,7 +1037,7 @@ function SignupGate({ children }: { children: React.ReactNode }) {
 // ─── App ──────────────────────────────────────────────────────────────────────
 // ─── Mobile app-style home (mobile only; desktop uses DesktopVersion) ────────
 const APP_THEME: TTheme = {
-  ...LIGHT_THEME, PAGE_BG: '#fff', MUTED: '#52617A', BORDER: '#D6DFEC', isDark: false,
+  ...LIGHT_THEME, MUTED: '#52617A', BORDER: '#D6DFEC', isDark: false,
 };
 // Start with the compact excerpt shown in the design. The sheet keeps all six original reviews.
 const MOBILE_REVIEWS = [3, 0, 1, 2, 4, 5].map(index => ({
@@ -1208,7 +1254,7 @@ function DesktopVersion({ onOpenPricing }: {
 }) {
   const T = useT();
   return (
-    <div className="min-h-screen w-full relative ds-wallpaper" style={{ backgroundColor: T.isDark ? T.PAGE_BG : '#FFFFFF', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen w-full relative ds-wallpaper" style={{ backgroundColor: T.PAGE_BG, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <ThemeToggle />
       <DesktopHero />
 
@@ -1230,7 +1276,7 @@ function DesktopVersion({ onOpenPricing }: {
         <div className="mt-3"><SlotsCounter /></div>
       </section>
 
-      <MembershipDetails desktop />
+      <MembershipDetails />
 
       {/* Admin + Why Trust side by side */}
       <section className="max-w-5xl mx-auto px-8 pb-12 grid grid-cols-2 gap-8">

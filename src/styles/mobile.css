@@ -1,12 +1,12 @@
 .ds-wallpaper {
-  background-color: white;
+  background-color: var(--background);
   background-image: url('./christmas.svg');
   background-size: 360px 340px;
 }
 
 .ds-mobile {
   color-scheme: light;
-  background: white;
+  background: var(--background);
   --ds-blue: #064ff5;
   --ds-muted: #52617a;
   --ds-pad: 16px;

@@ -1,32 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SLOT_REFUND } from './plans';
-import useEmblaCarousel from 'embla-carousel-react';
-import { useReducedMotion } from 'motion/react';
+import { useSlider } from './useSlider';
 import { ArrowRight, ChevronRight, HelpCircle, X } from 'lucide-react';
 
 type Review = { photo: string; name: string; area: string; text: string };
-
-function useSlider() {
-  const reduced = useReducedMotion();
-  const [ref, api] = useEmblaCarousel({
-    loop: true, align: 'center', duration: reduced ? 0 : 24,
-  });
-  const [active, setActive] = useState(0);
-  useEffect(() => {
-    if (!api) return;
-    const sync = () => setActive(api.selectedScrollSnap());
-    sync();
-    api.on('select', sync).on('reInit', sync);
-    return () => { api.off('select', sync).off('reInit', sync); };
-  }, [api]);
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    if (e.key === 'ArrowLeft') api?.scrollPrev();
-    else api?.scrollNext();
-  }
-  return { ref, api, active, onKeyDown };
-}
 
 function Gallery({ images }: { images: string[] }) {
   const { ref, api, active, onKeyDown } = useSlider();
