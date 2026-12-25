@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SLOT_REFUND } from './plans';
 import { useSlider } from './useSlider';
-import { ArrowRight, ChevronRight, HelpCircle, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, X } from 'lucide-react';
 
 type Review = { photo: string; name: string; area: string; text: string };
 
@@ -17,7 +17,7 @@ function Gallery({ images }: { images: string[] }) {
             return (
               <div className="ds-shot" key={src}>
                 <div className="ds-frame" data-position={current ? 'current' : prev ? 'previous' : 'next'}>
-                  <img src={src + '?v=5'} alt={i === 0 ? 'Datespot Telegram group profile' : `Datespot preview ${i + 1}`}
+                  <img src={src + '?v=5'} alt={i === 0 ? 'Datespot Telegram member list' : `Datespot preview ${i + 1}`}
                     width={1170} height={2532} draggable={false}
                     loading={i < 2 || i === images.length - 1 ? 'eager' : 'lazy'} />
                   {!current && <button type="button" tabIndex={-1} onClick={() => api?.scrollTo(i)}
@@ -59,7 +59,7 @@ function InfoSheet({ title, children, onDismiss }: {
     <dialog ref={ref} className="ds-sheet" aria-labelledby="ds-sheet-title"
       onCancel={onDismiss} onClick={e => { if (e.target === e.currentTarget) onDismiss(); }}>
       <div className="ds-sheet-content">
-        <div className="sticky top-0 flex items-center justify-between bg-white py-2">
+        <div className="sticky top-0 flex items-center justify-between bg-white py-2 dark:bg-[#131e32]">
           <h2 id="ds-sheet-title" className="ds-heading">{title}</h2>
           <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Close" onClick={onDismiss}>
             <X size={22} />
@@ -118,8 +118,8 @@ function MemberReviews({ reviews, onOpen }: { reviews: Review[]; onOpen: () => v
   );
 }
 
-export default function MobileHome({ images, reviews, onJoin }: {
-  images: string[]; reviews: Review[]; onJoin: () => void;
+export default function MobileHome({ images, reviews, onJoin, themeToggle }: {
+  images: string[]; reviews: Review[]; onJoin: () => void; themeToggle: React.ReactNode;
 }) {
   const [sheet, setSheet] = useState<'reviews' | 'guide' | null>(null);
   return (
@@ -127,7 +127,7 @@ export default function MobileHome({ images, reviews, onJoin }: {
       <header className="ds-home">
         <div className="ds-brand">
           <img src="/datespot-logo.webp" alt="" width={36} height={36} />Datespot
-          <a href="#faq" aria-label="Frequently asked questions"><HelpCircle size={26} strokeWidth={2.1} /></a>
+          {themeToggle}
         </div>
         <h1>Meet Women in<br /><span>Bangalore</span></h1>
         <p className="ds-subtitle">Private Telegram Group. Since 2022</p>
@@ -155,7 +155,7 @@ export default function MobileHome({ images, reviews, onJoin }: {
             <li>Pay the plan amount using UPI and select your payment screenshot.</li>
             <li>Enter your details to open Telegram. An admin checks payments manually.</li>
           </ol>
-          <p className="mt-4 text-sm text-slate-600">{SLOT_REFUND}. <a href="/refund/" className="underline">Refund policy</a></p>
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{SLOT_REFUND}. <a href="/refund/" className="underline">Refund policy</a></p>
         </InfoSheet>
       )}
     </>

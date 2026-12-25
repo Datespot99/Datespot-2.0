@@ -34,14 +34,14 @@
   letter-spacing: -.045em;
 }
 .ds-brand img { border-radius: 11px; }
-.ds-brand a {
+.ds-theme-button {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  color: #354360;
+  border-radius: 50%;
   margin-left: auto;
-  margin-right: -7px;
+  cursor: pointer;
 }
 .ds-home h1 {
   margin: clamp(9px, 1.5svh, 16px) 0 0;
@@ -249,3 +249,150 @@
 @media (max-width: 359px) {
   .ds-upi-apps img { width: 108px; height: 23px; }
 }
+
+/* Membership is shared by the phone and desktop layouts. */
+.ds-membership {
+  --feature-blue: #095aed;
+  --feature-surface: #fff;
+  --feature-line: #e3ebf7;
+  --feature-tint: linear-gradient(145deg, #edf7ff, #dae9ff);
+}
+.ds-membership[data-dark=true] {
+  --feature-blue: #80b8ff;
+  --feature-surface: #131e32;
+  --feature-line: #273955;
+  --feature-tint: linear-gradient(145deg, #203f70, #122f5d);
+}
+.ds-membership .ds-heading { margin-bottom: 13px; }
+.ds-membership .ds-heading span { color: var(--feature-blue); }
+.ds-benefits {
+  padding: 4px 16px;
+  border: 1px solid var(--feature-line);
+  border-radius: 20px;
+  box-shadow: 0 4px 16px #133a7d08;
+  background: var(--feature-surface);
+}
+.ds-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 51px;
+  padding: 8px 0;
+  font-size: clamp(14px, 3.8vw, 16px);
+  line-height: 1.38;
+  letter-spacing: -.025em;
+  font-weight: 650;
+}
+.ds-benefits li + li { border-top: 1px solid var(--feature-line); }
+.ds-feature-icon, .ds-spotlight-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--feature-blue);
+  background: var(--feature-tint);
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+.ds-spotlight {
+  --inset: clamp(18px, 5vw, 26px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border-radius: 21px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 102% -5%, #00a6ff 0%, transparent 53%),
+    linear-gradient(119deg, #1036c8, #075cf0 84%);
+  box-shadow: inset 0 1px 0 #ffffff30, 0 9px 24px -12px #064cf780;
+}
+.ds-spotlight::before {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  top: -122px;
+  right: -58px;
+  border: 1px solid #ffffff38;
+  box-shadow: 0 0 0 26px #ffffff10, 0 0 0 54px #ffffff0d, 0 0 0 82px #ffffff0a;
+}
+.ds-spotlight li {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: var(--inset) var(--inset) 2px;
+}
+.ds-spotlight-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, white, #d2edff);
+  color: #0651de;
+  box-shadow: 0 4px 12px #00297c2b;
+}
+.ds-spotlight-index {
+  background: #05319a66;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 4px #1238976b;
+}
+.ds-spotlight h3 {
+  margin-top: 16px;
+  font-size: clamp(21px, 5.6vw, 28px);
+  line-height: 1.18;
+  letter-spacing: -.04em;
+  font-weight: 800;
+}
+.ds-spotlight p {
+  margin-top: 7px;
+  max-width: 34ch;
+  color: #f0f7ff;
+  font-size: clamp(14px, 3.7vw, 16px);
+  line-height: 1.48;
+  font-weight: 500;
+}
+.ds-spotlight-nav { display: flex; gap: 6px; padding: 0 var(--inset) 2px; }
+.ds-spotlight-nav button { flex: 1; height: 44px; cursor: pointer; }
+.ds-spotlight-nav span { display: block; height: 4px; border-radius: 8px; background: #ffffff55; }
+.ds-spotlight-nav [aria-current=true] span { background: white; }
+.ds-spotlight :focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media (max-width: 359px) {
+  .ds-benefits { padding-inline: 11px; }
+  .ds-benefits li { gap: 9px; font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-spotlight-nav span { transition: background-color .25s; }
+}
+
+/* Mobile night palette. Keep the QR and the original screenshots unfiltered. */
+.ds-mobile.dark {
+  color-scheme: dark;
+  --ds-blue: #80b6ff;
+  --ds-muted: #afbed6;
+}
+.ds-mobile.dark .ds-home h1 { color: inherit; }
+.ds-mobile.dark .ds-home h1 span { color: #72acff; }
+.ds-mobile.dark .ds-gallery { background: radial-gradient(ellipse closest-side, #133877, transparent); }
+.ds-mobile.dark .ds-frame { background: #17233a; box-shadow: 0 0 0 2px #33466a, 0 8px 26px #0004; }
+.ds-mobile.dark .ds-dots span { background: #536785; }
+.ds-mobile.dark .ds-dots [aria-current] span { background: var(--ds-blue); }
+.ds-mobile.dark .ds-review { border-color: #2a4163; background: #131f35; }
+.ds-mobile.dark .ds-initials { background: #203b65; }
+.ds-mobile.dark .ds-sheet, .ds-mobile.dark .ds-plan-sheet { background: #131e32; color: #f2f6ff; }
+.ds-mobile.dark .ds-plan-sheet { --accent: #87baff; }
+.ds-mobile.dark .ds-option { box-shadow: inset 0 0 0 1.2px #354960; }
+.ds-mobile.dark .ds-option:has(:disabled) { background: #0e1727; color: #a3b3cc; }
+.ds-mobile.dark .ds-option:has(:checked) { background: #172f57; box-shadow: inset 0 0 0 2px #639dff; }
+.ds-mobile.dark .ds-option input:checked + .ds-check { background: #1861ec; border-color: #6095ff; }
+.ds-mobile.dark .ds-period small { color: #a7cdff; background: #203f70; }
+.ds-mobile.dark .ds-refund, .ds-mobile.dark .ds-cost span { color: #6ae5bf; }
+.ds-mobile.dark .ds-continue:enabled { background: #1254e6; }

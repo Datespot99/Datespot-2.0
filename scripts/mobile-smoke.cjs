@@ -41,6 +41,8 @@ async function smoke() {
       assert.equal(await telegram.getAttribute('href'),'https://t.me/subhash8055g');
       assert.doesNotMatch(await page.locator('body').innerText(),/one[\s-]*night[\s-]*stands?/i);
     };
+    const previewPath = async img => decodeURIComponent((await img.getAttribute('src')).split('?')[0]);
+    const color = el => el.evaluate(node => getComputedStyle(node).backgroundColor);
     const messages = page.locator('[aria-labelledby="excluded"]');
     const currentMessage = messages.locator('li[aria-hidden=false] h3');
     const checkMembership = async () => {
@@ -49,8 +51,12 @@ async function smoke() {
       assert.equal(await included.locator('p').count(), 0);
       assert.equal(await messages.locator('li').count(), 4);
       assert.equal(await currentMessage.count(), 1);
-      // Reduced motion starts paused. The dots and arrow keys still work.
-      await button('Play messages').waitFor();
+      assert.equal(await included.locator('li svg').count(), 6);
+      assert.equal(await messages.locator('li svg').count(), 4);
+      assert.equal(await messages.getByRole('button').count(), 4);
+      assert.equal(await page.getByRole('button', {name: /^(Play|Pause) (messages|previews)$/}).count(), 0);
+      assert.equal(await messages.locator('ul').getAttribute('aria-live'), 'polite');
+      // Motion is reduced. The four slide controls and arrow keys still work.
       await messages.locator('button[aria-current]').waitFor();
       await messages.getByRole('button', {name: /^Show message 2/}).click();
       await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor();
@@ -70,6 +76,9 @@ async function smoke() {
         await button('Continue').click();
       }
       await page.locator('.ds-frame[data-position=current] img').waitFor();
+      assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/New Image 3.PNG');
+      assert.equal(await previewPath(page.locator('.ds-frame[data-position=previous] img')), '/New Image 2.PNG');
+      assert.equal(await page.locator('.ds-brand a[href="#faq"]').count(), 0);
       const layout = await page.evaluate(async () => {
         const img = document.querySelector('.ds-frame[data-position=current] img');
         await img.decode();
@@ -87,13 +96,28 @@ async function smoke() {
       assert.ok(layout.reviews < 180 && layout.aspectError < 0.01);
       assert.equal(layout.fit,'contain');
       assert.equal(await page.locator('nav[aria-label=Main],.ds-gallery [aria-label^=Enlarge]').count(),0);
-      assert.equal(await page.locator('.ds-mobile').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(248, 248, 248)');
+      assert.equal(await color(page.locator('.ds-mobile')), 'rgb(248, 248, 248)');
+      await button('Switch to dark mode').waitFor();
+      if (width === 390) {
+        await button('Switch to dark mode').click();
+        await button('Switch to light mode').waitFor();
+        await page.reload();
+        await button('Switch to light mode').waitFor();
+        assert.equal(await color(page.locator('.ds-mobile')), 'rgb(10, 17, 32)');
+        await button('How it works').click();
+        const guide = page.locator('dialog[open]');
+        await guide.waitFor();
+        assert.equal(await color(guide), 'rgb(19, 30, 50)');
+        await button('Close').click();
+        await guide.waitFor({state:'detached'});
+      }
       await checkMembership();
       await page.locator('#reviews [aria-hidden=false] img').evaluate(img => img.decode());
       await checkContact();
       await button('Join Now').click();
       const picker = page.getByRole('dialog',{name:'Choose your plan'});
       await picker.getByText(refund, {exact:true}).waitFor();
+      if (width === 390) assert.equal(await color(picker), 'rgb(19, 30, 50)');
       await picker.getByRole('radio', {checked:true}).waitFor();
       assert.equal(await picker.getByRole('radio').count(),3);
       assert.ok(await picker.getByRole('radio').nth(1).isChecked());
@@ -104,6 +128,7 @@ async function smoke() {
       await button('Continue · ₹999').click();
       const payment = page.getByRole('dialog',{name:'Join Datespot 6 Months plan'});
       await payment.getByText('All UPI apps are accepted').waitFor();
+      if (width === 390) assert.equal(await color(payment), 'rgb(19, 30, 50)');
       await payment.locator('.ds-upi-apps img').evaluate(img => img.decode());
       assert.ok(await payment.locator('svg[width="148"]').isVisible());
       assert.ok(await payment.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
@@ -112,6 +137,12 @@ async function smoke() {
       assert.ok(await payment.locator('.ds-upi-apps img').isVisible());
       await payment.getByRole('button', {name:'Close'}).click();
       await payment.waitFor({state:'detached'});
+      if (width === 390) {
+        await button('Switch to light mode').click();
+        await button('Switch to dark mode').waitFor();
+        assert.equal(await color(page.locator('.ds-mobile')), 'rgb(248, 248, 248)');
+        console.log('PASS: mobile theme switch, saved preference, guide, plan and payment colors');
+      }
     }
     await button('Show preview 2').click();
     await page.locator('.ds-dots button:nth-child(2)[aria-current=true]').waitFor();
@@ -153,6 +184,8 @@ async function smoke() {
     await page.setViewportSize({width:1440,height:960});
     await page.reload();
     await button('Join Datespot Now').waitFor();
+    assert.equal(await previewPath(button('Enlarge group screenshot 1').locator('img')), '/New Image 3.PNG');
+    console.log('PASS: member list first on mobile and desktop');
     await checkMembership();
     await checkContact();
     const desktop = await page.locator('img[alt="Reviewer profile"]').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
@@ -165,12 +198,12 @@ async function smoke() {
     await page.setViewportSize({width:390,height:844});
     await page.mouse.move(1, 1);
     await page.reload();
-    await button('Pause messages').waitFor();
+    await messages.waitFor();
     await messages.scrollIntoViewIfNeeded();
     await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor({timeout: 12000});
-    await button('Pause messages').click();
-    await button('Play messages').waitFor();
-    console.log('PASS: membership list, manual navigation, reduced motion, autoplay and pause');
+    await messages.getByRole('button', {name: /^Show message 3/}).click();
+    await messages.locator('li[aria-hidden=false]').getByText('Waiting for a match').waitFor();
+    console.log('PASS: membership icons, manual navigation, reduced motion and autoplay without a switch');
     assert.deepEqual(errors,[]);
     console.log('PASS: gallery, reviewer photos, benefits, refund, plans, QR and UPI tabs, sold-out state and desktop stock');
   } finally {

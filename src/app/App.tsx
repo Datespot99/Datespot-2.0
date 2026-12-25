@@ -16,7 +16,8 @@ import {
   Heart, Camera, UserCheck, Tv2, BellRing,
   Lock, Headphones, ChevronDown,
   CreditCard, Send, Sun, Moon,
-  Check, Maximize2, Minimize2,
+  Video, Coffee, Wallet, Headset, ShieldCheck, GalleryHorizontalEnd, TimerOff, BotOff,
+  Maximize2, Minimize2,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
@@ -67,15 +68,20 @@ const ThemeCtx = React.createContext<{ theme: TTheme; toggle: () => void }>({
   theme: { ...DARK_THEME, isDark: true }, toggle: () => {},
 });
 const useT = (): TTheme => React.useContext(ThemeCtx).theme;
-function ThemeProvider({ children }: { children: React.ReactNode }) {
+const MOBILE_LIGHT = { ...LIGHT_THEME, MUTED: '#52617A', BORDER: '#D6DFEC' };
+const MOBILE_DARK = {
+  ...DARK_THEME, PAGE_BG: '#0a1120', CARD_BG: '#131e32', DARK: '#f2f6ff',
+  MUTED: '#afbed6', BORDER: '#293953',
+};
+function ThemeProvider({ children, mobile }: { children: React.ReactNode; mobile: boolean }) {
   const isNight = () => { const h = new Date().getHours(); return h < 6 || h >= 20; };
   const [isDark, setIsDark] = useState(() => {
     // Storage can be blocked by browser privacy settings; don't fail on startup.
     try {
       const s = localStorage.getItem('ds_theme');
-      return s ? s === 'dark' : isNight();
+      return s ? s === 'dark' : !mobile && isNight();
     } catch {
-      return isNight();
+      return !mobile && isNight();
     }
   });
   const toggle = () => setIsDark(p => {
@@ -83,20 +89,22 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     catch { /* Theme persistence is optional. */ }
     return !p;
   });
-  const theme = { ...(isDark ? DARK_THEME : LIGHT_THEME), isDark };
+  const palette = mobile ? (isDark ? MOBILE_DARK : MOBILE_LIGHT) : (isDark ? DARK_THEME : LIGHT_THEME);
+  const theme = { ...palette, isDark };
   return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>;
 }
 
-function ThemeToggle() {
+function ThemeToggle({ inline = false }: { inline?: boolean }) {
   const { theme, toggle } = React.useContext(ThemeCtx);
   return (
     <motion.button
+      type="button" aria-label={theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       onClick={toggle} whileTap={{ scale: 0.9 }}
-      className="fixed top-3 right-3 z-50 w-8 h-8 rounded-full flex items-center justify-center shadow-lg"
+      className={inline ? 'ds-theme-button' : 'fixed top-3 right-3 z-50 w-8 h-8 rounded-full flex items-center justify-center shadow-lg'}
       style={{ background: theme.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(25,68,241,0.06)', border: `1px solid ${theme.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(25,68,241,0.2)'}` }}>
       {theme.isDark
-        ? <Sun className="w-4 h-4" style={{ color: '#FFD700' }} />
-        : <Moon className="w-4 h-4" style={{ color: '#1944F1' }} />}
+        ? <Sun size={inline ? 21 : 16} aria-hidden="true" style={{ color: '#FFD700' }} />
+        : <Moon size={inline ? 21 : 16} aria-hidden="true" style={{ color: '#1944F1' }} />}
     </motion.button>
   );
 }
@@ -108,32 +116,30 @@ const CARD_BG = DARK_THEME.CARD_BG;
 const DOT_BG  = DARK_THEME.DOT_BG;
 
 const INCLUDED = [
-  'Private Telegram group access',
-  'Daily chats, voice and video calls',
-  'Connect with women in Karnataka',
-  'Meetups when you both agree',
-  'One price for the full membership',
-  'Direct support from admins',
+  { icon: Lock, label: 'Private Telegram group access' },
+  { icon: Video, label: 'Daily chats, voice and video calls' },
+  { icon: MapPin, label: 'Connect with women in Karnataka' },
+  { icon: Coffee, label: 'Meetups when you both agree' },
+  { icon: Wallet, label: 'One price for the full membership' },
+  { icon: Headset, label: 'Direct support from admins' },
 ];
 
 const EXCLUDED = [
-  { title: 'Fake or AI profiles', text: 'Admins personally check each woman’s profile.' },
-  { title: 'Endless swiping', text: 'Meet people through daily group chats.' },
-  { title: 'Waiting for a match', text: 'Start a conversation as soon as you join.' },
-  { title: 'Automated replies', text: 'An admin answers your questions directly.' },
+  { icon: ShieldCheck, title: 'Fake or AI profiles', text: 'Admins personally check each woman’s profile.' },
+  { icon: GalleryHorizontalEnd, title: 'Endless swiping', text: 'Meet people through daily group chats.' },
+  { icon: TimerOff, title: 'Waiting for a match', text: 'Start a conversation as soon as you join.' },
+  { icon: BotOff, title: 'Automated replies', text: 'An admin answers your questions directly.' },
 ];
 
 function MembershipDetails() {
   const T = useT();
-  const accent = T.isDark ? '#a5c0ff' : '#1856cf';
   const { ref, api, active, onKeyDown, reduced } = useSlider();
   const panel = useRef<HTMLDivElement>(null);
   const visible = useInView(panel, { amount: 0.5 });
-  const [play, setPlay] = useState<boolean | null>(null);
+  const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const playing = play ?? !reduced;
-  const rotating = playing && visible && !hovered && !dragging;
+  const rotating = !reduced && visible && !hovered && !dragging && !focused;
 
   useEffect(() => {
     if (!api) return;
@@ -151,54 +157,51 @@ function MembershipDetails() {
   }, [api, active, rotating]);
 
   return (
-    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-5 pt-6 md:grid-cols-2 md:gap-10 md:px-8 md:pt-0 md:pb-12"
-      style={{ color: T.DARK }}>
+    <div className="ds-membership mx-auto grid max-w-5xl grid-cols-1 gap-6 pt-6 md:grid-cols-2 md:gap-8 md:px-8 md:pt-0 md:pb-12"
+      data-dark={T.isDark} style={{ color: T.DARK }}>
       <section aria-labelledby="included">
-        <h2 id="included" className="ds-heading mb-2 md:mb-4">What you get</h2>
-        <ul>
-          {INCLUDED.map(item => (
-            <li key={item} className="flex items-start gap-2.5 py-2.5 text-[15px] leading-snug font-semibold tracking-tight border-b last:border-0 md:text-base"
-              style={{ borderColor: T.BORDER }}>
-              <Check size={18} strokeWidth={2.5} aria-hidden="true" className="mt-0.5 shrink-0" color={accent} />
-              {item}
+        <h2 id="included" className="ds-heading">What you <span>get</span></h2>
+        <ul className="ds-benefits">
+          {INCLUDED.map(({ icon: Icon, label }) => (
+            <li key={label}>
+              <span className="ds-feature-icon"><Icon size={19} strokeWidth={2.15} aria-hidden="true" /></span>
+              {label}
             </li>
           ))}
         </ul>
       </section>
       <section className="flex min-w-0 flex-col" aria-labelledby="excluded" aria-roledescription="carousel">
-        <h2 id="excluded" className="ds-heading mb-3 md:mb-4">What you won't get</h2>
-        <div ref={panel} className="flex min-w-0 flex-1 flex-col rounded-2xl border px-4 pt-4 pb-1 md:px-6 md:pt-6 md:pb-3"
-          style={{ background: T.CARD_BG, borderColor: T.BORDER }}
+        <h2 id="excluded" className="ds-heading">What you <span>won't get</span></h2>
+        <div ref={panel} className="ds-spotlight"
           onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
           onPointerLeave={() => setHovered(false)}
-          onFocus={event => { if (event.target.matches(':focus-visible')) setPlay(false); }}
+          onFocus={event => setFocused(event.target.matches(':focus-visible'))}
+          onBlur={() => setFocused(false)}
           onKeyDown={onKeyDown}>
           <div ref={ref} className="my-auto min-w-0 overflow-hidden" tabIndex={0} role="group"
             aria-label="Swipe or use the arrow keys to change messages">
             <ul className="flex touch-pan-y" aria-live={rotating ? 'off' : 'polite'}>
-              {EXCLUDED.map(({ title, text }, i) => (
-                <li key={title} className="min-w-0 flex-[0_0_100%] pr-2" aria-hidden={i !== active}>
-                  <h3 className="text-lg leading-tight font-bold tracking-tight md:text-2xl">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed md:text-base" style={{ color: T.isDark ? T.QUOTE : '#49566b' }}>
-                    {text}
-                  </p>
+              {EXCLUDED.map(({ icon: Icon, title, text }, i) => (
+                <li key={title} aria-hidden={i !== active}>
+                  <div className="flex items-center justify-between">
+                    <span className="ds-spotlight-icon"><Icon size={25} strokeWidth={2.2} aria-hidden="true" /></span>
+                    <span className="ds-spotlight-index" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')} / {String(EXCLUDED.length).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="-mx-2 mt-1 flex items-center" style={{ color: accent }}>
+          <div className="ds-spotlight-nav">
             {EXCLUDED.map(({ title }, i) => (
-              <button key={title} type="button" className="grid h-11 w-8 place-items-center"
-                aria-label={`Show message ${i + 1}: ${title}`} aria-current={i === active ? 'true' : undefined}
-                onClick={() => api?.scrollTo(i)}>
-                <span className={`h-1.5 rounded-full bg-current ${i === active ? 'w-5' : 'w-1.5 opacity-40'}`} />
+              <button key={title} type="button" aria-label={`Show message ${i + 1}: ${title}`}
+                aria-current={i === active ? 'true' : undefined} onClick={() => api?.scrollTo(i)}>
+                <span />
               </button>
             ))}
-            <button type="button" className="ml-auto grid size-11 place-items-center rounded-full"
-              aria-label={playing ? 'Pause messages' : 'Play messages'}
-              onClick={() => setPlay(!playing)}>
-              {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-            </button>
           </div>
         </div>
       </section>
@@ -206,7 +209,8 @@ function MembershipDetails() {
   );
 }
 
-const IMAGES   = ['/New%20Image%201.PNG', '/New%20Image%202.PNG', '/New%20Image%203.PNG', '/New%20Image%204.PNG', '/New%20Image%205.PNG', '/New%20Image%206.PNG'];
+// Start on the white member list, flanked by the dark profile and the group chat.
+const IMAGES = [3, 4, 5, 6, 1, 2].map(n => `/New%20Image%20${n}.PNG`);
 const VIDEOS   = ['https://player.vimeo.com/video/1182421154', 'https://player.vimeo.com/video/1182421156'];
 const QUESTIONS = ['Is this genuine?', 'How much is entry fee?', 'Refunds available?', 'Genuine Bangalore girls?', 'How to join?'];
 const AUDIO_FILES = [null, null, null, faq4Audio, faq5Audio];
@@ -375,7 +379,6 @@ function GroupPreviewSlider() {
   const reduced = useReducedMotion();
   const [target, setTarget] = useState(0);
   const current = ((target % IMAGES.length) + IMAGES.length) % IMAGES.length;
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -411,12 +414,12 @@ function GroupPreviewSlider() {
   }, [target, position, reduced]);
 
   useEffect(() => {
-    if (reduced || paused || hovered || focused || !inView || expanded !== null) return;
+    if (reduced || hovered || focused || !inView || expanded !== null) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setTarget(previous => previous + 1);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [target, reduced, paused, hovered, focused, inView, expanded]);
+  }, [target, reduced, hovered, focused, inView, expanded]);
 
   const control = 'flex h-9 w-9 items-center justify-center rounded-full focus-visible:outline-offset-2 motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95';
   return (
@@ -473,13 +476,6 @@ function GroupPreviewSlider() {
               transition={{ duration: reduced ? 0 : .36, ease: 'easeInOut' }} />
           </button>
         ))}
-        {!reduced && (
-          <button type="button" className={control} aria-label={paused ? 'Play previews' : 'Pause previews'}
-            style={{ color: T.DARK, background: T.isDark ? '#18223b' : '#eff3ff' }}
-            onClick={() => { setPaused(!paused); setFocused(false); }}>
-            {paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-          </button>
-        )}
       </div>
       <button type="button" className="mx-auto mt-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium hover:underline"
         style={{ color: T.MUTED }} onClick={() => setExpanded(current)}>
@@ -831,12 +827,12 @@ function FAQ() {
               aria-expanded={open === i} aria-controls={`trust-faq-answer-${i}`}
               onClick={() => setOpen(open === i ? null : i)}>
               <span className="text-sm font-bold" style={{ color: T.DARK }}>{item.q}</span>
-              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} style={{ color: B1 }} />
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} style={{ color: T.isDark ? '#88baff' : B1 }} />
             </button>
             {open === i && (
               <div id={`trust-faq-answer-${i}`} className="px-3.5 pb-3 text-sm leading-relaxed" style={{ color: T.MUTED }}>
                 <p className="italic">&ldquo;{item.a}&rdquo;</p>
-                <p className="font-extrabold mt-1.5" style={{ color: B1 }}>~ {item.by}</p>
+                <p className="font-extrabold mt-1.5" style={{ color: T.isDark ? '#88baff' : B1 }}>~ {item.by}</p>
               </div>
             )}
           </div>
@@ -879,9 +875,9 @@ function SlotsCounter({ onBlue = false, compact = false }: { onBlue?: boolean; c
       }}>
       <span className="relative flex h-1.5 w-1.5 shrink-0">
         {onBlue && <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ background: '#34D399' }} />}
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ background: onBlue ? '#34D399' : B1 }} />
+        <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ background: onBlue ? '#34D399' : T.isDark ? '#88baff' : B1 }} />
       </span>
-      <strong className="font-extrabold" style={{ color: onBlue ? '#FFFFFF' : B1 }}>{total}</strong>
+      <strong className="font-extrabold" style={{ color: onBlue ? '#FFFFFF' : T.isDark ? '#88baff' : B1 }}>{total}</strong>
       <span className="whitespace-nowrap">{total === 0 || onBlue || compact ? 'slots left this month' : 'slots left this month across all plans'}</span>
     </div>
   );
@@ -1036,39 +1032,42 @@ function SignupGate({ children }: { children: React.ReactNode }) {
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 // ─── Mobile app-style home (mobile only; desktop uses DesktopVersion) ────────
-const APP_THEME: TTheme = {
-  ...LIGHT_THEME, MUTED: '#52617A', BORDER: '#D6DFEC', isDark: false,
-};
 // Start with the compact excerpt shown in the design. The sheet keeps all six original reviews.
 const MOBILE_REVIEWS = [3, 0, 1, 2, 4, 5].map(index => ({
   ...REVIEWS[index], photo: MEMBER_PHOTOS[index],
 }));
 
 function MobileApp() {
-  const T = APP_THEME;
+  const T = useT();
+  useEffect(() => {
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][media="(max-width: 767px)"]');
+    if (!bar) return;
+    const previous = bar.content;
+    bar.content = T.isDark ? T.PAGE_BG : '#f8f8f8';
+    return () => { bar.content = previous; };
+  }, [T.isDark, T.PAGE_BG]);
   const [selectedPlan, setSelectedPlan] = useState<PlanId | null>(null);
   const [showPricing, setShowPricing] = useState(false);
   const openPricing = () => setShowPricing(true);
   const choosePlan = (id: PlanId) => { setShowPricing(false); setSelectedPlan(id); };
 
   return (
-    <ThemeCtx.Provider value={{ theme: T, toggle: () => {} }}>
-    <div className="ds-mobile relative min-h-screen overflow-x-clip"
-      style={{ color: T.DARK, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <MobileHome images={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} />
+    <div className={`ds-mobile relative min-h-screen overflow-x-clip ${T.isDark ? 'dark' : ''}`}
+      style={{ color: T.DARK, backgroundColor: T.PAGE_BG, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      <MobileHome themeToggle={<ThemeToggle inline />} images={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} />
       <div className="mx-auto max-w-md px-4">
         <MembershipDetails />
-        <section className="mt-8 rounded-[18px] border border-slate-200 bg-white p-4">
+        <section className="mt-6 rounded-[18px] border p-4" style={{ background: T.CARD_BG, borderColor: T.BORDER }}>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-600">Plans from</div>
+              <div className="text-xs font-semibold" style={{ color: T.MUTED }}>Plans from</div>
               <strong className="text-2xl font-extrabold">{LOWEST_PRICE}</strong> / month
             </div>
             <button type="button" onClick={openPricing} className="flex items-center gap-2 rounded-2xl bg-[#096beb] px-4 py-3 font-bold text-white">
               Join now <ArrowRight size={18} />
             </button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: T.BORDER }}>
             <SlotsCounter compact />
           </div>
         </section>
@@ -1085,7 +1084,6 @@ function MobileApp() {
         style: { background: T.CARD_BG, color: T.DARK, borderRadius: '14px', fontSize: '13px', fontWeight: '700', border: `1px solid ${B1}4D`, boxShadow: `0 8px 24px ${B1}40` },
       }} />
     </div>
-    </ThemeCtx.Provider>
   );
 }
 
@@ -1116,7 +1114,7 @@ export default function App() {
   }, []);
 
   return (
-    <ThemeProvider>
+    <ThemeProvider mobile={isMobile}>
       <style>{`img {
         -webkit-touch-callout: none;
         -webkit-user-select: none;
@@ -1530,14 +1528,14 @@ function SiteFooter() {
     <footer className="mx-auto max-w-7xl px-4 pb-24 pt-8 text-center md:px-8 md:pb-8" style={{ borderTop: '1px solid rgba(25,68,241,0.2)' }}>
       <nav aria-label="Social media" className="mb-3 flex flex-wrap items-center justify-center gap-3">
         <a href="https://t.me/subhash8055g" target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-colors hover:bg-blue-50"
-          style={{ color: B1 }}>
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-colors hover:bg-blue-500/10"
+          style={{ color: T.isDark ? '#88baff' : B1 }}>
           <Send className="h-4 w-4" aria-hidden="true" /> Telegram
         </a>
       </nav>
       <nav aria-label="Legal" className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         {links.map(l => (
-          <a key={l.href} href={l.href} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: B1 }}>{l.label}</a>
+          <a key={l.href} href={l.href} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: T.isDark ? '#88baff' : B1 }}>{l.label}</a>
         ))}
       </nav>
       <p className="text-xs font-semibold leading-relaxed" style={{ color: T.MUTED }}>
