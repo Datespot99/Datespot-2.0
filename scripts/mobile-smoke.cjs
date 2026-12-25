@@ -30,6 +30,17 @@ async function smoke() {
       return route.abort();
     });
     const button = name => page.getByRole('button', {name, exact: true});
+    const checkContact = async () => {
+      const contact = page.getByRole('link', {name:'Contact Datespot admin on Telegram', exact:true});
+      assert.equal(await contact.getAttribute('href'),'https://t.me/subhash8055g');
+      const avatar = contact.locator('img');
+      assert.ok(await avatar.isVisible());
+      await avatar.evaluate(img => img.decode());
+      assert.equal(await avatar.getAttribute('src'),'/admin-contact.webp');
+      const telegram = page.getByRole('navigation', {name:'Social media'}).getByRole('link',{name:'Telegram',exact:true});
+      assert.equal(await telegram.getAttribute('href'),'https://t.me/subhash8055g');
+      assert.doesNotMatch(await page.locator('body').innerText(),/one[\s-]*night[\s-]*stands?/i);
+    };
     for (const [width,height] of [[320,568],[375,667],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
       await page.goto(url);
@@ -62,6 +73,7 @@ async function smoke() {
       assert.equal(await page.locator('[aria-labelledby="included"] li').count(),6);
       assert.equal(await page.locator('[aria-labelledby="excluded"] li').count(),4);
       await page.locator('#reviews [aria-hidden=false] img').evaluate(img => img.decode());
+      await checkContact();
       await button('Join Now').click();
       const picker = page.getByRole('dialog',{name:'Choose your plan'});
       await picker.getByText(refund, {exact:true}).waitFor();
@@ -124,6 +136,7 @@ async function smoke() {
     await page.setViewportSize({width:1440,height:960});
     await page.reload();
     await button('Join Datespot Now').waitFor();
+    await checkContact();
     const desktop = await page.locator('img[alt="Reviewer profile"]').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
     assert.deepEqual(photos,[3,0,1,2,4,5].map(i => desktop[i]));
     await button('Join Datespot Now').click();

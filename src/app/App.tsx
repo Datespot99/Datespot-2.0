@@ -113,7 +113,7 @@ const MEMBERSHIP_DETAILS = [
       { icon: Video, title: 'Daily chat, voice & video calls', desc: 'Talk and get to know each other before you meet.' },
       { icon: MapPin, title: 'Women from Karnataka only', desc: 'Connect with women from Bangalore and across the state.' },
       { icon: Wallet, title: 'No extra or hidden charges', desc: 'The price you see covers your full membership.' },
-      { icon: Heart, title: 'Direct meets & one-night stands', desc: 'Looking for something casual? Meet with no strings attached if you both agree.' },
+      { icon: Heart, title: 'Direct meets', desc: 'Meet in person when you both feel comfortable.' },
       { icon: Lock, title: 'Private, members-only group', desc: 'Telegram encrypts messages in transit. Only group members can join the conversation.' },
       { icon: Headset, title: 'Friendly admins to help you', desc: 'Message an admin anytime for a bro-to-bro chat.' },
     ],
@@ -802,11 +802,11 @@ function FAQ() {
           <p className="text-[12px] font-extrabold" style={{ color: T.DARK }}>Need help before joining?</p>
         </div>
         <a href="https://t.me/subhash8055g" target="_blank" rel="noopener noreferrer"
-          aria-label="Chat with Datespot support on Telegram before joining"
+          aria-label="Contact Datespot admin on Telegram"
           className="group inline-flex flex-nowrap items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-[12px] font-extrabold w-full whitespace-nowrap shadow-md transition-transform active:scale-[0.98]"
           style={{ background: 'linear-gradient(110deg, #149DDD 0%, #1944F1 90%)', boxShadow: '0 4px 12px rgba(25,68,241,.18)' }}>
-          <Send className="w-4 h-4 shrink-0" />
-          <span>Chat on Telegram</span>
+          <img src="/admin-contact.webp" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full border border-white/70 object-cover" />
+          <span>Contact admin</span>
           <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
         </a>
       </div>
@@ -1291,10 +1291,11 @@ function DesktopVersion({ onOpenPricing }: {
             <p className="text-sm mt-1" style={{ color: T.MUTED }}>Reach out to our team directly on Telegram</p>
           </div>
           <a href="https://t.me/subhash8055g" target="_blank" rel="noopener noreferrer"
-            aria-label="Contact Datespot support on Telegram"
+            aria-label="Contact Datespot admin on Telegram"
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-3 text-white text-sm font-extrabold transition-transform hover:scale-[1.03] active:scale-[.98]"
             style={{ background: 'linear-gradient(110deg, #149DDD 0%, #1944F1 90%)', boxShadow: '0 4px 12px rgba(25,68,241,.18)' }}>
-            <Send className="w-4 h-4" /> Contact on Telegram
+            <img src="/admin-contact.webp" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full border border-white/70 object-cover" />
+            <span>Contact admin</span>
           </a>
         </div>
       </section>
@@ -1481,13 +1482,20 @@ function SiteFooter() {
   ];
   return (
     <footer className="mx-auto max-w-7xl px-4 pb-24 pt-8 text-center md:px-8 md:pb-8" style={{ borderTop: '1px solid rgba(25,68,241,0.2)' }}>
+      <nav aria-label="Social media" className="mb-3 flex flex-wrap items-center justify-center gap-3">
+        <a href="https://t.me/subhash8055g" target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-colors hover:bg-blue-50"
+          style={{ color: B1 }}>
+          <Send className="h-4 w-4" aria-hidden="true" /> Telegram
+        </a>
+      </nav>
       <nav aria-label="Legal" className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         {links.map(l => (
           <a key={l.href} href={l.href} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: B1 }}>{l.label}</a>
         ))}
       </nav>
       <p className="text-xs font-semibold leading-relaxed" style={{ color: T.MUTED }}>
-        © 2026 Datespot Bangalore · 18+ only · Pay by UPI · Support on Telegram
+        © 2026 Datespot Bangalore · 18+ only · Pay by UPI
       </p>
     </footer>
   );
