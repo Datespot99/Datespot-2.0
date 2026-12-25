@@ -312,38 +312,35 @@
 /* Membership is shared by the phone and desktop layouts. */
 .ds-membership {
   --feature-blue: #095aed;
-  --feature-surface: #fff;
   --feature-line: #e3ebf7;
   --feature-tint: linear-gradient(145deg, #edf7ff, #dae9ff);
 }
 .ds-membership[data-dark=true] {
   --feature-blue: #80b8ff;
-  --feature-surface: #131e32;
   --feature-line: #273955;
   --feature-tint: linear-gradient(145deg, #203f70, #122f5d);
 }
 .ds-membership .ds-heading { margin-bottom: 13px; }
 .ds-membership .ds-heading span { color: var(--feature-blue); }
-.ds-benefits {
-  padding: 4px 16px;
-  border: 1px solid var(--feature-line);
-  border-radius: 20px;
-  box-shadow: 0 4px 16px #133a7d08;
-  background: var(--feature-surface);
-}
+.ds-benefits { padding: 0; }
 .ds-benefits li {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 51px;
-  padding: 8px 0;
+  min-height: 60px;
+  padding: 5px 0;
   font-size: clamp(14px, 3.8vw, 16px);
   line-height: 1.38;
   letter-spacing: -.025em;
-  font-weight: 650;
+  font-weight: 550;
 }
 .ds-benefits li + li { border-top: 1px solid var(--feature-line); }
-.ds-feature-icon, .ds-spotlight-icon {
+.ds-feature-icon {
+  width: clamp(44px, 14vw, 58px);
+  height: auto;
+  flex: none;
+}
+.ds-spotlight-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -425,7 +422,6 @@
 .ds-spotlight-nav [aria-current=true] span { background: white; }
 .ds-spotlight :focus-visible { outline: 2px solid white; outline-offset: -4px; }
 @media (max-width: 359px) {
-  .ds-benefits { padding-inline: 11px; }
   .ds-benefits li { gap: 9px; font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: no-preference) {

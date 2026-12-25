@@ -51,7 +51,10 @@ async function smoke() {
       assert.equal(await included.locator('p').count(), 0);
       assert.equal(await messages.locator('li').count(), 4);
       assert.equal(await currentMessage.count(), 1);
-      assert.equal(await included.locator('li svg').count(), 6);
+      const icons = included.locator('li img.ds-feature-icon');
+      assert.equal(await icons.count(), 6);
+      await icons.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      assert.ok(await included.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       assert.equal(await messages.locator('li svg').count(), 4);
       assert.equal(await messages.getByRole('button').count(), 4);
       assert.equal(await page.getByRole('button', {name: /^(Play|Pause) (messages|previews)$/}).count(), 0);

@@ -14,9 +14,9 @@ import {
   MessageCircle, ArrowRight, Sparkles, Flame, Copy,
   ExternalLink, Phone, MapPin, Shield, Zap,
   Heart, Camera, UserCheck, Tv2, BellRing,
-  Lock, Headphones, ChevronDown,
+  Headphones, ChevronDown,
   CreditCard, Send, Sun, Moon,
-  Video, Coffee, Wallet, Headset, ShieldCheck, GalleryHorizontalEnd, TimerOff, BotOff,
+  ShieldCheck, GalleryHorizontalEnd, TimerOff, BotOff,
   Maximize2, Minimize2,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -116,12 +116,12 @@ const CARD_BG = DARK_THEME.CARD_BG;
 const DOT_BG  = DARK_THEME.DOT_BG;
 
 const INCLUDED = [
-  { icon: Lock, label: 'Private Telegram group access' },
-  { icon: Video, label: 'Daily chats, voice and video calls' },
-  { icon: MapPin, label: 'Connect with women in Karnataka' },
-  { icon: Coffee, label: 'Meetups when you both agree' },
-  { icon: Wallet, label: 'One price for the full membership' },
-  { icon: Headset, label: 'Direct support from admins' },
+  { icon: 'lock', label: 'Private Telegram group access' },
+  { icon: 'chat', label: 'Daily chats, voice and video calls' },
+  { icon: 'pin', label: 'Connect with women in Karnataka' },
+  { icon: 'coffee', label: 'Meetups when you both agree' },
+  { icon: 'wallet', label: 'One price for the full membership' },
+  { icon: 'support', label: 'Direct support from admins' },
 ];
 
 const EXCLUDED = [
@@ -162,9 +162,9 @@ function MembershipDetails() {
       <section aria-labelledby="included">
         <h2 id="included" className="ds-heading">What you <span>get</span></h2>
         <ul className="ds-benefits">
-          {INCLUDED.map(({ icon: Icon, label }) => (
+          {INCLUDED.map(({ icon, label }) => (
             <li key={label}>
-              <span className="ds-feature-icon"><Icon size={19} strokeWidth={2.15} aria-hidden="true" /></span>
+              <img className="ds-feature-icon" src={`/benefits/${icon}.webp`} width="56" height="56" alt="" />
               {label}
             </li>
           ))}
