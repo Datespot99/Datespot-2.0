@@ -14,19 +14,18 @@
 
 .ds-mobile :focus-visible { outline: 3px solid #578df5; outline-offset: -3px; }
 .ds-mobile button, .ds-mobile a { -webkit-tap-highlight-color: transparent; }
-/* The skyline follows the copy. The gallery takes the remaining space on short phones. */
+/* Keep the hero content-height driven so the Join Now button stays in view. */
 .ds-home {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  min-height: min(100svh, 140vw + 155px, 850px);
+  grid-template-rows: auto auto auto;
   text-align: center;
   background: linear-gradient(#fcfcff 0%, #f8faff 78%, transparent 100%);
   isolation: isolate;
 }
 .ds-intro {
   position: relative;
-  padding: max(clamp(8px, 2.65vw, 14px), env(safe-area-inset-top)) 0 clamp(26px, 10.4vw, 50px);
+  padding: max(clamp(8px, 2.65vw, 14px), env(safe-area-inset-top)) 0 clamp(12px, 4vw, 20px);
 }
 .ds-skyline {
   position: absolute;
@@ -129,7 +128,7 @@
   align-items: center;
   flex: 0 0 100%;
   min-width: 0;
-  padding-block: 12px;
+  padding-block: 5px;
   touch-action: pan-y pinch-zoom;
 }
 .ds-shot {
@@ -154,11 +153,11 @@
 .ds-frame[data-position="next"] { transform-origin: center left; transform: scale(.83) rotate(2deg); }
 .ds-frame[data-position="current"] { transform: none; box-shadow: 0 0 0 2.5px white, 0 6px 18px #3973cb38; }
 .ds-frame button { position: absolute; inset: 0; width: 100%; }
-.ds-dots { display: flex; justify-content: center; padding-block: 2px; }
-.ds-dots button { height: 42px; width: 25px; display: grid; place-items: center; }
+.ds-dots { display: flex; justify-content: center; }
+.ds-dots button { height: 36px; width: 25px; display: grid; place-items: center; }
 .ds-dots span { width: 7px; height: 7px; border-radius: 8px; background: #91a3bf; }
 .ds-dots [aria-current] span { width: 22px; background: var(--ds-blue); }
-.ds-actions { padding-inline: clamp(16px, 5.8vw, 25px); padding-bottom: 12px; }
+.ds-actions { padding-inline: clamp(16px, 5.8vw, 25px); padding-bottom: 8px; }
 .ds-join {
   width: 100%;
   min-height: clamp(48px, 6.6svh, 56px);
@@ -226,7 +225,12 @@
   .ds-faq-chevron { transition: none; }
 }
 .ds-mobile #faq { scroll-margin-top: 12px; }
-.ds-mobile footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.ds-mobile footer {
+  padding: 8px 0 max(9px, env(safe-area-inset-bottom));
+}
+.ds-mobile footer nav[aria-label="Social media"] { margin-bottom: 3px; }
+.ds-mobile footer nav[aria-label="Social media"] a { padding-block: 5px; }
+.ds-mobile footer nav[aria-label="Legal"] { margin-bottom: 5px; column-gap: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .ds-frame { transition: transform .26s, opacity .26s; }
   .ds-dots span { transition: width .18s, background-color .18s; }
@@ -234,7 +238,7 @@
   @keyframes ds-reveal { from { transform: translateY(24px); opacity: .35; } }
 }
 @media (max-height: 740px) {
-  .ds-intro { padding-bottom: clamp(22px, 8.5vw, 33px); }
+  .ds-intro { padding-bottom: 12px; }
   .ds-home h1 { font-size: min(9.4vw, 34px); margin-top: 10px; }
   .ds-subtitle { font-size: min(3.87vw, 15px); margin-top: 18px; }
   .ds-dots { padding-block: 0; }

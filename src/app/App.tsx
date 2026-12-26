@@ -792,9 +792,9 @@ function FaqMenu({ desktop = false }: { desktop?: boolean }) {
 function FAQ() {
   const T = useT();
   return (
-    <section className="py-3">
+    <section className="py-2">
       <FaqMenu />
-      <div id="telegram-support" className="mt-2.5 rounded-2xl px-3.5 py-3 flex flex-col gap-2.5"
+      <div id="telegram-support" className="mt-2 rounded-2xl px-3.5 py-2.5 flex flex-col gap-2"
         style={{ background: T.isDark ? 'rgba(25,68,241,.10)' : '#F1F4FF', border: '1px solid rgba(25,68,241,.16)' }}>
         <div>
           <p className="text-[12px] font-extrabold" style={{ color: T.DARK }}>Need help before joining?</p>
@@ -1006,7 +1006,7 @@ function MobileApp() {
       <MobileHome themeToggle={<ThemeToggle inline />} images={PREVIEW_IMAGES} fullImages={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} paused={showPricing || selectedPlan !== null} />
       <div className="mx-auto max-w-md px-4">
         <MembershipDetails mobile />
-        <div id="faq" className="pt-6"><FAQ /></div>
+        <div id="faq" className="pt-1"><FAQ /></div>
         <SiteFooter />
       </div>
 

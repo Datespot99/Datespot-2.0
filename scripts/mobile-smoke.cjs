@@ -76,7 +76,7 @@ async function smoke() {
         assert.equal(await page.locator('#reviews [aria-hidden="false"]').count(), 1);
       }
     };
-    for (const [width,height] of [[320,568],[360,604],[375,667],[390,844],[412,915]]) {
+    for (const [width,height] of [[320,568],[360,604],[375,667],[393,662],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
       await page.goto(url);
       // The site now requires signup before the member experience is visible.
@@ -119,6 +119,8 @@ async function smoke() {
           })(),
           width: document.documentElement.scrollWidth,
           ctaBottom: Math.round(dims(document.querySelector('.ds-join')).bottom),
+          faqGap: Math.round(dims(document.querySelector('.ds-faq-menu')).top - dims(document.querySelector('.ds-benefits')).bottom),
+          footerHeight: Math.round(dims(document.querySelector('footer')).height),
           reviews: Math.round(dims(document.querySelector('#reviews')).height),
           fit: getComputedStyle(img).objectFit,
           aspectError: Math.abs(dims(img).width / dims(img).height - img.naturalWidth / img.naturalHeight),
@@ -127,7 +129,7 @@ async function smoke() {
       console.log(width, height, layout);
       assert.ok(layout.width <= width);
       // Use a compact, responsive image size while preserving the entire phone screenshot.
-      assert.ok(layout.ctaBottom <= height + 80);
+      assert.ok(layout.ctaBottom <= height - 6, "Join Now must fit above the bottom of the viewport");
       const expectedWidth = Math.max(132, Math.min(width * .43, height * .24, 205));
       assert.ok(Math.abs(layout.photoWidth - expectedWidth) < 2);
       assert.ok(layout.cardGaps.length >= 2 && layout.cardGaps.every(gap => gap >= 7));
@@ -136,6 +138,7 @@ async function smoke() {
       assert.ok(layout.photoHeight >= 220 && layout.fullScreenshot);
       assert.ok(layout.reviews < 180 && layout.aspectError < 0.01);
       assert.equal(layout.fit,'contain');
+      assert.ok(layout.faqGap <= 16 && layout.footerHeight <= 130, "Keep FAQ and footer compact");
       assert.equal(await page.locator('nav[aria-label=Main],.ds-gallery [aria-label^=Enlarge]').count(),0);
       assert.equal(await color(page.locator('.ds-mobile')), 'rgb(248, 248, 248)');
       await button('Switch to dark mode').waitFor();
