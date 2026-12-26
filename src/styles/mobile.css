@@ -123,25 +123,26 @@
    absolutely positioned rail. This keeps the entire centre screenshot visible
    on small phones, landscape and WebKit, including after a viewport resize. */
 .ds-gallery-track {
-  --shot-width: clamp(132px, min(48vw, 24svh), 220px);
+  --shot-width: clamp(142px, 48vw, 220px);
+  --shot-gutter: 10px;
   display: flex;
   align-items: center;
   flex: 0 0 100%;
   min-width: 0;
-  gap: 12px;
   padding-block: 12px;
   touch-action: pan-y pinch-zoom;
 }
 .ds-shot {
   position: relative;
-  flex: 0 0 var(--shot-width);
-  width: var(--shot-width);
+  /* A gutter inside every slide also survives the last-to-first loop wrap. */
+  flex: 0 0 calc(var(--shot-width) + 2 * var(--shot-gutter));
+  width: calc(var(--shot-width) + 2 * var(--shot-gutter));
   min-width: 0;
-  aspect-ratio: 1170 / 2532;
+  height: calc(var(--shot-width) * 2.1641025641);
 }
 .ds-frame {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--shot-gutter);
   border-radius: clamp(15px, 5.5vw, 26px);
   overflow: hidden;
   background: white;
@@ -201,7 +202,6 @@
   @keyframes ds-reveal { from { transform: translateY(24px); opacity: .35; } }
 }
 @media (max-height: 740px) {
-  .ds-gallery-track { --shot-width: clamp(114px, min(46vw, 21.5svh), 220px); }
   .ds-intro { padding-bottom: clamp(22px, 8.5vw, 33px); }
   .ds-home h1 { font-size: min(9.4vw, 34px); margin-top: 10px; }
   .ds-subtitle { font-size: min(3.87vw, 15px); margin-top: 18px; }

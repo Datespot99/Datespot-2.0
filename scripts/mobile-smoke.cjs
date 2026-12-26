@@ -86,6 +86,15 @@ async function smoke() {
           flightRight: Math.round(dims(document.querySelector('.ds-flight')).right),
           titleClearance: Math.round(subtitle.top - dims(document.querySelector('.ds-swoosh')).bottom),
           photoHeight: Math.round(dims(img).height),
+          photoWidth: dims(img).width,
+          // Inspect the real transformed cards at the loop seam, not just the track gap.
+          cardGaps: (() => {
+            const stage = dims(document.querySelector('.ds-gallery-window'));
+            const cards = [...document.querySelectorAll('.ds-frame')].map(dims)
+              .filter(r => r.right > stage.left && r.left < stage.right)
+              .sort((a,b) => a.left-b.left);
+            return cards.slice(1).map((r,i) => r.left-cards[i].right);
+          })(),
           fullScreenshot: (() => {
             const photo = dims(img), stage = dims(document.querySelector('.ds-gallery-window'));
             return photo.left >= stage.left - 1 && photo.right <= stage.right + 1 &&
@@ -99,7 +108,11 @@ async function smoke() {
         };
       });
       console.log(width, height, layout);
-      assert.ok(layout.width <= width && layout.ctaBottom <= height);
+      assert.ok(layout.width <= width);
+      // On shorter phones allow a little vertical scrolling instead of shrinking the previews.
+      assert.ok(layout.ctaBottom <= Math.max(height, height + 160));
+      assert.ok(layout.photoWidth >= Math.min(width * .47, 220) - 1);
+      assert.ok(layout.cardGaps.length >= 2 && layout.cardGaps.every(gap => gap >= 7));
       assert.equal(layout.skyOpacity, 0.32);
       assert.ok(layout.skyBehindGallery && layout.flightRight <= width && layout.titleClearance >= 0);
       assert.ok(layout.photoHeight >= 220 && layout.fullScreenshot);
@@ -154,6 +167,19 @@ async function smoke() {
         assert.equal(await color(page.locator('.ds-mobile')), 'rgb(248, 248, 248)');
         console.log('PASS: mobile theme switch, saved preference, reviews, plan and payment colors');
       }
+    }
+    // All slides, including the wrap seam, retain visible separation after navigation.
+    for (const i of [6, 1, 2, 3, 4, 5, 6, 1]) {
+      await button('Show preview ' + i).click();
+      await page.locator('.ds-dots button:nth-child(' + i + ')[aria-current=true]').waitFor();
+      await page.waitForTimeout(100);
+      const gaps = await page.locator('.ds-gallery-window').evaluate(el => {
+        const stage = el.getBoundingClientRect();
+        const cards = [...el.querySelectorAll('.ds-frame')].map(x => x.getBoundingClientRect())
+          .filter(r => r.right > stage.left && r.left < stage.right).sort((a,b) => a.left-b.left);
+        return cards.slice(1).map((r,j) => r.left - cards[j].right);
+      });
+      assert.ok(gaps.length >= 2 && gaps.every(g => g >= 7), 'Gallery gaps at slide ' + i + ': ' + gaps);
     }
     await button('Show preview 2').click();
     await page.locator('.ds-dots button:nth-child(2)[aria-current=true]').waitFor();
