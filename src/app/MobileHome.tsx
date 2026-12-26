@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SLOT_REFUND } from './plans';
 import { useSlider } from './useSlider';
+import { useInView } from 'motion/react';
 import { ArrowRight, ChevronRight, X } from 'lucide-react';
 
 type Review = { photo: string; name: string; area: string; text: string };
 
-function Gallery({ images }: { images: string[] }) {
+function Gallery({ images, fullImages }: { images: string[]; fullImages: string[] }) {
   const { ref, api, active, onKeyDown } = useSlider();
   return (
     <section aria-label="Group screenshots" aria-roledescription="carousel" className="ds-gallery">
@@ -17,9 +17,10 @@ function Gallery({ images }: { images: string[] }) {
             return (
               <div className="ds-shot" key={src}>
                 <div className="ds-frame" data-position={current ? 'current' : prev ? 'previous' : 'next'}>
-                  <img src={src + '?v=5'} alt={i === 0 ? 'Datespot Telegram member list' : `Datespot preview ${i + 1}`}
-                    width={1170} height={2532} draggable={false}
-                    loading={i < 2 || i === images.length - 1 ? 'eager' : 'lazy'} />
+                  <img src={src}
+                    onError={event => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = fullImages[i] + '?v=6'; } }} alt={i === 0 ? 'Datespot Telegram member list' : `Datespot preview ${i + 1}`}
+                    width={600} height={1298} draggable={false} decoding="async" loading="eager"
+                    fetchPriority={i === 0 ? 'high' : 'auto'} />
                   {!current && <button type="button" tabIndex={-1} onClick={() => api?.scrollTo(i)}
                     aria-label={`Show screenshot ${i + 1}`} />}
                 </div>
@@ -90,10 +91,34 @@ function ReviewCard({ review, excerpt }: { review: Review; excerpt?: string }) {
   );
 }
 
-function MemberReviews({ reviews, onOpen }: { reviews: Review[]; onOpen: () => void }) {
-  const { ref, active, onKeyDown } = useSlider();
+function MemberReviews({ reviews, onOpen, paused }: { reviews: Review[]; onOpen: () => void; paused: boolean }) {
+  const { ref, api, active, onKeyDown, reduced } = useSlider();
+  const section = useRef<HTMLElement>(null);
+  const visible = useInView(section, { amount: 0.5 });
+  const [dragging, setDragging] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const rotating = !!api && !reduced && visible && !paused && !dragging && !focused && !hovered;
+  useEffect(() => {
+    if (!api) return;
+    const down = () => setDragging(true);
+    const up = () => setDragging(false);
+    api.on('pointerDown', down).on('pointerUp', up);
+    return () => { api.off('pointerDown', down).off('pointerUp', up); };
+  }, [api]);
+  useEffect(() => {
+    if (!api || !rotating || reviews.length < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) api.scrollNext();
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [api, rotating, reviews.length]);
   return (
-    <section className="ds-reviews" id="reviews" aria-labelledby="member-reviews-heading">
+    <section ref={section} className="ds-reviews" id="reviews" aria-labelledby="member-reviews-heading"
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true); }}
+      onPointerLeave={() => setHovered(false)}
+      onFocusCapture={event => setFocused(event.target.matches(':focus-visible'))}
+      onBlurCapture={() => setFocused(false)}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="ds-heading" id="member-reviews-heading">Member reviews</h2>
         <button className="ds-all" type="button" aria-haspopup="dialog" onClick={onOpen}>
@@ -102,7 +127,7 @@ function MemberReviews({ reviews, onOpen }: { reviews: Review[]; onOpen: () => v
       </div>
       <div className="mt-1 overflow-hidden rounded-2xl" ref={ref} onKeyDown={onKeyDown}
         tabIndex={0} role="group" aria-roledescription="carousel" aria-label="Swipe or use arrow keys to read reviews">
-        <div className="flex gap-3 touch-pan-y" aria-live="polite">
+        <div className="flex gap-3 touch-pan-y" aria-live={rotating ? 'off' : 'polite'}>
           {reviews.map((review, i) => {
             const sentences = review.text.match(/[^.!?]+[.!?]+/g);
             const excerpt = (i === 0 ? sentences?.at(-1) : sentences?.[0])?.trim();
@@ -118,10 +143,10 @@ function MemberReviews({ reviews, onOpen }: { reviews: Review[]; onOpen: () => v
   );
 }
 
-export default function MobileHome({ images, reviews, onJoin, themeToggle }: {
-  images: string[]; reviews: Review[]; onJoin: () => void; themeToggle: React.ReactNode;
+export default function MobileHome({ images, fullImages, reviews, onJoin, themeToggle, paused }: {
+  images: string[]; fullImages: string[]; reviews: Review[]; onJoin: () => void; themeToggle: React.ReactNode; paused: boolean;
 }) {
-  const [sheet, setSheet] = useState<'reviews' | 'guide' | null>(null);
+  const [sheet, setSheet] = useState(false);
   return (
     <>
       <header className="ds-home">
@@ -145,35 +170,23 @@ export default function MobileHome({ images, reviews, onJoin, themeToggle }: {
               </svg>
             </span>
           </h1>
-          <p className="ds-subtitle">Private Telegram Group. Since 2022</p>
+          <p className="ds-subtitle">Chat, Call &amp; Connect!!</p>
         </div>
-        <Gallery images={images} />
+        <Gallery images={images} fullImages={fullImages} />
         <div className="ds-actions">
           <button type="button" onClick={onJoin} aria-haspopup="dialog" className="ds-join">
             Join Now <ArrowRight size={25} strokeWidth={2.9} />
           </button>
-          <div className="ds-links">
-            <button type="button" aria-haspopup="dialog" onClick={() => setSheet('guide')}>How it works</button>
-            <span aria-hidden="true">·</span><a href="/refund/">Refund policy</a>
-          </div>
         </div>
       </header>
-      <MemberReviews reviews={reviews} onOpen={() => setSheet('reviews')} />
-      {sheet === 'reviews' && (
-        <InfoSheet title="Member reviews" onDismiss={() => setSheet(null)}>
+      <MemberReviews reviews={reviews} onOpen={() => setSheet(true)} paused={paused || sheet} />
+      {sheet && (
+        <InfoSheet title="Member reviews" onDismiss={() => setSheet(false)}>
           <div className="grid gap-3">{reviews.map(review => <ReviewCard key={review.name} review={review} />)}</div>
         </InfoSheet>
       )}
-      {sheet === 'guide' && (
-        <InfoSheet title="How it works" onDismiss={() => setSheet(null)}>
-          <ol className="list-decimal space-y-3 pl-5 text-[15px] font-medium leading-relaxed">
-            <li>Choose a membership plan. Datespot is for adults aged 18 and over.</li>
-            <li>Pay the plan amount using UPI and select your payment screenshot.</li>
-            <li>Enter your details to open Telegram. An admin checks payments manually.</li>
-          </ol>
-          <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{SLOT_REFUND}. <a href="/refund/" className="underline">Refund policy</a></p>
-        </InfoSheet>
-      )}
+
     </>
   );
 }
+

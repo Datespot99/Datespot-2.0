@@ -41,7 +41,7 @@ function CompactPicker({ onChoose }: { onChoose: (id: PlanId) => void }) {
         <img src="/datespot-logo.webp" alt="" width={34} height={34} />
         Choose your plan
       </h2>
-      <p className="ds-plan-sub">Full group access with a one-time payment.</p>
+      <p className="ds-plan-sub">Subject to availability, Full group access</p>
       <div role="radiogroup" aria-labelledby="pricing-heading" className="ds-options">
         {PLANS.map(p => {
           const left = Math.min(slots[p.id], p.monthlySlots);
@@ -211,3 +211,4 @@ export default function PricingSection({ theme, onChoose, wide }: {
     </section>
   );
 }
+

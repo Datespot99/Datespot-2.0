@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import MobileHome from './MobileHome';
-import { useSlider } from './useSlider';
 import { SlotsProvider, useSlots } from './slots';
 import PricingSheet from './PricingSheet';
 import PaymentModal from './PaymentModal';
@@ -123,46 +122,24 @@ const INCLUDED = [
   { icon: 'wallet', label: 'One price for the full membership' },
   { icon: 'support', label: 'Direct support from admins' },
 ];
-
-const EXCLUDED = [
-  { icon: ShieldCheck, title: 'Fake or AI profiles', text: 'Admins personally check each woman’s profile.' },
-  { icon: GalleryHorizontalEnd, title: 'Endless swiping', text: 'Meet people through daily group chats.' },
-  { icon: TimerOff, title: 'Waiting for a match', text: 'Start a conversation as soon as you join.' },
-  { icon: BotOff, title: 'Automated replies', text: 'An admin answers your questions directly.' },
+const MOBILE_INCLUDED = [
+  { icon: 'lock', label: 'Safe & Private Telegram group' },
+  { icon: 'chat', label: 'Daily chats, voice and video calls' },
+  { icon: 'pin', label: 'Real Meets anywhere in Karnataka' },
+  { icon: 'wallet', label: 'One price for the full membership' },
+  { icon: 'support', label: 'Bro to Bro talks! Friendly admin support' },
 ];
 
-function MembershipDetails() {
+function MembershipDetails({ mobile = false }: { mobile?: boolean }) {
   const T = useT();
-  const { ref, api, active, onKeyDown, reduced } = useSlider();
-  const panel = useRef<HTMLDivElement>(null);
-  const visible = useInView(panel, { amount: 0.5 });
-  const [focused, setFocused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const rotating = !reduced && visible && !hovered && !dragging && !focused;
-
-  useEffect(() => {
-    if (!api) return;
-    const down = () => setDragging(true);
-    const up = () => setDragging(false);
-    api.on('pointerDown', down).on('pointerUp', up);
-    return () => { api.off('pointerDown', down).off('pointerUp', up); };
-  }, [api]);
-
-  // Give each message a full reading interval after a swipe or manual selection.
-  useEffect(() => {
-    if (!api || !rotating) return;
-    const timer = window.setTimeout(() => api.scrollNext(), 4500);
-    return () => window.clearTimeout(timer);
-  }, [api, active, rotating]);
-
+  const benefits = mobile ? MOBILE_INCLUDED : INCLUDED;
   return (
-    <div className="ds-membership mx-auto grid max-w-5xl grid-cols-1 gap-6 pt-6 md:grid-cols-2 md:gap-8 md:px-8 md:pt-0 md:pb-12"
+    <div className="ds-membership mx-auto max-w-3xl pt-6 md:px-8 md:pt-0 md:pb-12"
       data-dark={T.isDark} style={{ color: T.DARK }}>
       <section aria-labelledby="included">
         <h2 id="included" className="ds-heading">What you <span>get</span></h2>
         <ul className="ds-benefits">
-          {INCLUDED.map(({ icon, label }) => (
+          {benefits.map(({ icon, label }) => (
             <li key={label}>
               <img className="ds-feature-icon" src={`/benefits/${icon}.webp`} width="56" height="56" alt="" />
               {label}
@@ -170,57 +147,24 @@ function MembershipDetails() {
           ))}
         </ul>
       </section>
-      <section className="flex min-w-0 flex-col" aria-labelledby="excluded" aria-roledescription="carousel">
-        <h2 id="excluded" className="ds-heading">What you <span>won't get</span></h2>
-        <div ref={panel} className="ds-spotlight"
-          onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
-          onPointerLeave={() => setHovered(false)}
-          onFocus={event => setFocused(event.target.matches(':focus-visible'))}
-          onBlur={() => setFocused(false)}
-          onKeyDown={onKeyDown}>
-          <div ref={ref} className="my-auto min-w-0 overflow-hidden" tabIndex={0} role="group"
-            aria-label="Swipe or use the arrow keys to change messages">
-            <ul className="flex touch-pan-y" aria-live={rotating ? 'off' : 'polite'}>
-              {EXCLUDED.map(({ icon: Icon, title, text }, i) => (
-                <li key={title} aria-hidden={i !== active}>
-                  <div className="flex items-center justify-between">
-                    <span className="ds-spotlight-icon"><Icon size={25} strokeWidth={2.2} aria-hidden="true" /></span>
-                    <span className="ds-spotlight-index" aria-hidden="true">
-                      {String(i + 1).padStart(2, '0')} / {String(EXCLUDED.length).padStart(2, '0')}
-                    </span>
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="ds-spotlight-nav">
-            {EXCLUDED.map(({ title }, i) => (
-              <button key={title} type="button" aria-label={`Show message ${i + 1}: ${title}`}
-                aria-current={i === active ? 'true' : undefined} onClick={() => api?.scrollTo(i)}>
-                <span />
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
 
 // Start on the white member list, flanked by the dark profile and the group chat.
-const IMAGES = [3, 4, 5, 6, 1, 2].map(n => `/New%20Image%20${n}.PNG`);
+const PREVIEW_ORDER = [3, 4, 5, 6, 1, 2];
+const IMAGES = PREVIEW_ORDER.map(n => `/New%20Image%20${n}.PNG`);
+const PREVIEW_IMAGES = PREVIEW_ORDER.map(n => `/group-previews/group-${n}.webp`);
 const VIDEOS   = ['https://player.vimeo.com/video/1182421154', 'https://player.vimeo.com/video/1182421156'];
 const QUESTIONS = ['Is this genuine?', 'How much is entry fee?', 'Refunds available?', 'Genuine Bangalore girls?', 'How to join?'];
 const AUDIO_FILES = [null, null, null, faq4Audio, faq5Audio];
 const REVIEWS = [
-  { name: 'Rahul M.',       area: 'Koramangala', text: 'Way better than any dating app I have tried. Met two amazing women so far, both real and verified.' },
-  { name: 'Vikram Shetty.', area: 'Indiranagar',  text: 'Finally ondhu genuine group sikthu. Admin is very responsive and the crowd is legit. Genuinely recommend.' },
-  { name: 'Karan D.',       area: 'HSR Layout',   text: 'Real girls, real chats. Nothing like the fake bots on Tinder or Bumble. Worth every rupee.' },
+  { name: 'Rahul M.',       area: 'Koramangala', text: 'Way better than any dating app I have tried. Met two amazing women so far, both are beautiful and very good at their job.' },
+  { name: 'Vikram Shetty.', area: 'Indiranagar',  text: 'Finally ondhu genuine group sikthu. Admin is very responsive and the crowd is small. Genuinely recommend for everyone.' },
+  { name: 'Karan D.',       area: 'HSR Layout',   text: 'Using datespot since 2 years, It really got better over time but admins should consider discounts for repeated members. If it\'s one time its fine it\'s hard for me when i am taking repeatedly' },
   { name: 'Aditya P.',      area: 'Whitefield',   text: "Was skeptical at first but it's 100% worth it. The voice call feature is a great way to vibe before meeting." },
-  { name: 'Rohan Gowda.',   area: 'JP Nagar',     text: 'Already arranged a meet within my first week. Active group, daily new faces. Super recommend bro.' },
-  { name: 'Suresh Naik.',   area: 'Marathahalli', text: 'Met my current girlfriend here lol. Very organised, zero spam and the admin actually screens people.' },
+  { name: 'Rohan Gowda.',   area: 'JP Nagar',     text: 'Super fast edira but innu improve madkobodu, two times late agi service delevery madidira pls improve it except this group is Super recommend bro.' },
+  { name: 'Suresh Naik.',   area: 'Marathahalli', text: 'Fully satisfied please add more girls frequently. Fresh faces kanisthidre interest channagiruthe. Thanks' },
   { name: 'Arjun K.',       area: 'Jayanagar',    text: 'The group is always active, quality women from Bangalore.' },
   { name: 'Dev Menon.',     area: 'BTM Layout',   text: 'Three meets in two months. The vibe here is very different from regular apps — feels real and personal.' },
   { name: 'Sagar R.',       area: 'Electronic City', text: 'Legit group. Admin does proper verification so you know everyone is genuine. No nonsense.' },
@@ -363,7 +307,8 @@ function PreviewPhone({ index, current, position, spread, onSelect }: {
         boxShadow: '0 20px 42px -15px rgba(12,29,72,.32), 0 5px 12px -5px rgba(12,29,72,.18), inset 0 0 0 1px #ffffff90',
       }}>
       <span className="block h-full w-full rounded-[30px] bg-black p-[4px]">
-        <img src={IMAGES[index] + '?v=5'} draggable={false}
+        <img src={PREVIEW_IMAGES[index]} draggable={false}
+          onError={event => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = IMAGES[index] + '?v=6'; } }}
           alt={active ? 'Group preview ' + (index + 1) : ''}
           width={1170} height={2532} decoding="async"
           className="block h-full w-full rounded-[26px] object-contain" />
@@ -818,7 +763,7 @@ function FAQ() {
     <section className="py-3" aria-labelledby="trust-faq-heading">
       <div className="mb-2">
         <h2 id="trust-faq-heading" className="ds-heading" style={{ color: T.DARK }}>Frequently Asked Questions</h2>
-        <p className="text-sm mt-1 font-semibold" style={{ color: T.MUTED }}>Answers from members and Datespot</p>
+        <p className="text-sm mt-1 font-semibold" style={{ color: T.MUTED }}>Answered by our members</p>
       </div>
       <div className="rounded-2xl overflow-hidden" style={{ background: T.CARD_BG, border: '1px solid rgba(25,68,241,.18)' }}>
         {items.map((item, i) => (
@@ -940,7 +885,6 @@ function SignupGate({ children }: { children: React.ReactNode }) {
   const [member, setMember] = useState(() => loadMember());
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [isAdult, setIsAdult] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -963,7 +907,6 @@ function SignupGate({ children }: { children: React.ReactNode }) {
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanName.length < 2) { setError('Enter your name.'); return; }
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter a valid 10-digit mobile number.'); return; }
-    if (!isAdult) { setError('Please confirm you are 18 or older.'); return; }
     const details = { name: cleanName, phone: cleanPhone };
     setSubmitting(true);
     setError('');
@@ -991,7 +934,7 @@ function SignupGate({ children }: { children: React.ReactNode }) {
           <span className="text-2xl font-extrabold tracking-tight text-slate-900">Datespot</span>
         </div>
         <div className="mb-6 text-center">
-          <h1 id="signup-heading" className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome! Let’s get started</h1>
+          <h1 id="signup-heading" className="text-[20px] font-extrabold tracking-tight text-slate-900">Welcome! Let’s get started</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">Enter your details to continue to Datespot.</p>
         </div>
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -1011,18 +954,13 @@ function SignupGate({ children }: { children: React.ReactNode }) {
                 className="min-w-0 flex-1 px-3 py-3 text-sm text-slate-900 outline-none" />
             </span>
           </label>
-          <label className="flex items-start gap-2.5 text-sm font-medium text-slate-700">
-            <input type="checkbox" checked={isAdult} onChange={event => setIsAdult(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#1944F1]" />
-            I confirm that I am 18 years or older.
-          </label>
           {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
           <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:cursor-wait disabled:opacity-70"
             style={{ background: B1 }}>
             {submitting ? 'Saving your details…' : 'Continue'} <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-xs leading-relaxed text-slate-400">
-            By continuing, you agree to our <a href="/terms/" className="underline">Terms</a> and <a href="/privacy/" className="underline">Privacy Policy</a>.
+            By continuing, you confirm you are 18+ and agree to our <a href="/terms/" className="underline">Terms</a> and <a href="/privacy/" className="underline">Privacy Policy</a>.
           </p>
         </form>
       </section>
@@ -1054,23 +992,9 @@ function MobileApp() {
   return (
     <div className={`ds-mobile relative min-h-screen overflow-x-clip ${T.isDark ? 'dark' : ''}`}
       style={{ color: T.DARK, backgroundColor: T.PAGE_BG, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <MobileHome themeToggle={<ThemeToggle inline />} images={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} />
+      <MobileHome themeToggle={<ThemeToggle inline />} images={PREVIEW_IMAGES} fullImages={IMAGES} reviews={MOBILE_REVIEWS} onJoin={openPricing} paused={showPricing || selectedPlan !== null} />
       <div className="mx-auto max-w-md px-4">
-        <MembershipDetails />
-        <section className="mt-6 rounded-[18px] border p-4" style={{ background: T.CARD_BG, borderColor: T.BORDER }}>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-semibold" style={{ color: T.MUTED }}>Plans from</div>
-              <strong className="text-2xl font-extrabold">{LOWEST_PRICE}</strong> / month
-            </div>
-            <button type="button" onClick={openPricing} className="flex items-center gap-2 rounded-2xl bg-[#096beb] px-4 py-3 font-bold text-white">
-              Join now <ArrowRight size={18} />
-            </button>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: T.BORDER }}>
-            <SlotsCounter compact />
-          </div>
-        </section>
+        <MembershipDetails mobile />
         <div id="faq" className="pt-6"><FAQ /></div>
         <SiteFooter />
       </div>
@@ -1538,9 +1462,10 @@ function SiteFooter() {
           <a key={l.href} href={l.href} className="text-xs font-bold underline-offset-2 hover:underline" style={{ color: T.isDark ? '#88baff' : B1 }}>{l.label}</a>
         ))}
       </nav>
-      <p className="text-xs font-semibold leading-relaxed" style={{ color: T.MUTED }}>
-        © 2026 Datespot Bangalore · 18+ only · Pay by UPI
+      <p className="text-[10px] font-semibold leading-relaxed" style={{ color: T.MUTED }}>
+        © 2026 Datespot Bangalore · 18+ only · Membership Page
       </p>
     </footer>
   );
 }
+

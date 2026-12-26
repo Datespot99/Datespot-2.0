@@ -113,23 +113,31 @@
 .ds-gallery-window {
   position: relative;
   flex: 1;
-  min-height: 248px;
-  margin-block: -12px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
   overflow: hidden;
 }
-/* The rail has room for the card shadows but the bitmap always uses its native ratio. */
+/* Size each slide directly from the viewport, rather than the height of an
+   absolutely positioned rail. This keeps the entire centre screenshot visible
+   on small phones, landscape and WebKit, including after a viewport resize. */
 .ds-gallery-track {
-  position: absolute;
-  inset: 12px 0;
+  --shot-width: clamp(132px, min(48vw, 24svh), 220px);
   display: flex;
+  align-items: center;
+  flex: 0 0 100%;
+  min-width: 0;
   gap: 12px;
+  padding-block: 12px;
   touch-action: pan-y pinch-zoom;
 }
 .ds-shot {
   position: relative;
-  flex: 0 0 auto;
+  flex: 0 0 var(--shot-width);
+  width: var(--shot-width);
+  min-width: 0;
   aspect-ratio: 1170 / 2532;
-  height: 100%;
 }
 .ds-frame {
   position: absolute;
@@ -149,7 +157,7 @@
 .ds-dots button { height: 42px; width: 25px; display: grid; place-items: center; }
 .ds-dots span { width: 7px; height: 7px; border-radius: 8px; background: #91a3bf; }
 .ds-dots [aria-current] span { width: 22px; background: var(--ds-blue); }
-.ds-actions { padding-inline: clamp(16px, 5.8vw, 25px); }
+.ds-actions { padding-inline: clamp(16px, 5.8vw, 25px); padding-bottom: 12px; }
 .ds-join {
   width: 100%;
   min-height: clamp(48px, 6.6svh, 56px);
@@ -192,7 +200,8 @@
   .ds-sheet[open] { animation: ds-reveal .2s ease-out; }
   @keyframes ds-reveal { from { transform: translateY(24px); opacity: .35; } }
 }
-@media (max-height: 650px) {
+@media (max-height: 740px) {
+  .ds-gallery-track { --shot-width: clamp(114px, min(46vw, 21.5svh), 220px); }
   .ds-intro { padding-bottom: clamp(22px, 8.5vw, 33px); }
   .ds-home h1 { font-size: min(9.4vw, 34px); margin-top: 10px; }
   .ds-subtitle { font-size: min(3.87vw, 15px); margin-top: 18px; }
@@ -454,3 +463,4 @@
 .ds-mobile.dark .ds-period small { color: #a7cdff; background: #203f70; }
 .ds-mobile.dark .ds-refund, .ds-mobile.dark .ds-cost span { color: #6ae5bf; }
 .ds-mobile.dark .ds-continue:enabled { background: #1254e6; }
+

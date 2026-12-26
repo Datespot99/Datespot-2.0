@@ -43,29 +43,21 @@ async function smoke() {
     };
     const previewPath = async img => decodeURIComponent((await img.getAttribute('src')).split('?')[0]);
     const color = el => el.evaluate(node => getComputedStyle(node).backgroundColor);
-    const messages = page.locator('[aria-labelledby="excluded"]');
-    const currentMessage = messages.locator('li[aria-hidden=false] h3');
-    const checkMembership = async () => {
+    const checkMembership = async (mobile = true) => {
       const included = page.locator('[aria-labelledby="included"]');
-      assert.equal(await included.locator('li').count(), 6);
+      const count = mobile ? 5 : 6;
+      assert.equal(await included.locator('li').count(), count);
       assert.equal(await included.locator('p').count(), 0);
-      assert.equal(await messages.locator('li').count(), 4);
-      assert.equal(await currentMessage.count(), 1);
+      assert.equal(await page.locator('[aria-labelledby="excluded"]').count(), 0);
       const icons = included.locator('li img.ds-feature-icon');
-      assert.equal(await icons.count(), 6);
+      assert.equal(await icons.count(), count);
       await icons.evaluateAll(images => Promise.all(images.map(image => image.decode())));
       assert.ok(await included.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-      assert.equal(await messages.locator('li svg').count(), 4);
-      assert.equal(await messages.getByRole('button').count(), 4);
-      assert.equal(await page.getByRole('button', {name: /^(Play|Pause) (messages|previews)$/}).count(), 0);
-      assert.equal(await messages.locator('ul').getAttribute('aria-live'), 'polite');
-      // Motion is reduced. The four slide controls and arrow keys still work.
-      await messages.locator('button[aria-current]').waitFor();
-      await messages.getByRole('button', {name: /^Show message 2/}).click();
-      await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor();
-      await messages.getByRole('group').press('ArrowLeft');
-      await messages.locator('li[aria-hidden=false]').getByText('Fake or AI profiles').waitFor();
-      assert.ok(await messages.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      if (mobile) {
+        assert.match(await included.innerText(), /Safe & Private Telegram group/);
+        assert.equal(await page.locator('#reviews button').count(), 1);
+        assert.equal(await page.locator('#reviews [aria-hidden="false"]').count(), 1);
+      }
     };
     for (const [width,height] of [[320,568],[360,604],[375,667],[390,844],[412,915]]) {
       await page.setViewportSize({width,height});
@@ -75,17 +67,17 @@ async function smoke() {
       if (width === 320) {
         await page.getByLabel('Your name').fill('Test Member');
         await page.getByLabel('Mobile number').fill('9876543210');
-        await page.getByRole('checkbox').check();
+        assert.ok(await page.getByText('By continuing, you confirm you are 18+', {exact:false}).isVisible());
         await button('Continue').click();
       }
       await page.locator('.ds-frame[data-position=current] img').waitFor();
-      assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/New Image 3.PNG');
-      assert.equal(await previewPath(page.locator('.ds-frame[data-position=previous] img')), '/New Image 2.PNG');
+      assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/group-previews/group-3.webp');
+      assert.equal(await previewPath(page.locator('.ds-frame[data-position=previous] img')), '/group-previews/group-2.webp');
       assert.equal(await page.locator('.ds-brand a[href="#faq"]').count(), 0);
       const layout = await page.evaluate(async () => {
         const img = document.querySelector('.ds-frame[data-position=current] img');
         const sky = document.querySelector('.ds-skyline');
-        await Promise.all([img.decode(), sky.decode(), document.fonts.ready]);
+        await Promise.all([...document.querySelectorAll(".ds-gallery img")].map(image => image.decode()).concat([sky.decode(), document.fonts.ready]));
         const dims = el => el.getBoundingClientRect();
         const subtitle = dims(document.querySelector('.ds-subtitle'));
         return {
@@ -94,7 +86,11 @@ async function smoke() {
           flightRight: Math.round(dims(document.querySelector('.ds-flight')).right),
           titleClearance: Math.round(subtitle.top - dims(document.querySelector('.ds-swoosh')).bottom),
           photoHeight: Math.round(dims(img).height),
-          linksBottom: Math.round(dims(document.querySelector('.ds-links')).bottom),
+          fullScreenshot: (() => {
+            const photo = dims(img), stage = dims(document.querySelector('.ds-gallery-window'));
+            return photo.left >= stage.left - 1 && photo.right <= stage.right + 1 &&
+              photo.top >= stage.top - 1 && photo.bottom <= stage.bottom + 1;
+          })(),
           width: document.documentElement.scrollWidth,
           ctaBottom: Math.round(dims(document.querySelector('.ds-join')).bottom),
           reviews: Math.round(dims(document.querySelector('#reviews')).height),
@@ -106,7 +102,7 @@ async function smoke() {
       assert.ok(layout.width <= width && layout.ctaBottom <= height);
       assert.equal(layout.skyOpacity, 0.32);
       assert.ok(layout.skyBehindGallery && layout.flightRight <= width && layout.titleClearance >= 0);
-      assert.ok(layout.photoHeight >= 220 && layout.linksBottom <= height + 1);
+      assert.ok(layout.photoHeight >= 220 && layout.fullScreenshot);
       assert.ok(layout.reviews < 180 && layout.aspectError < 0.01);
       assert.equal(layout.fit,'contain');
       assert.equal(await page.locator('nav[aria-label=Main],.ds-gallery [aria-label^=Enlarge]').count(),0);
@@ -119,12 +115,12 @@ async function smoke() {
         await button('Switch to light mode').waitFor();
         assert.equal(await color(page.locator('.ds-mobile')), 'rgb(10, 17, 32)');
         await page.locator('.ds-skyline').evaluate(img => img.decode());
-        await button('How it works').click();
-        const guide = page.locator('dialog[open]');
-        await guide.waitFor();
-        assert.equal(await color(guide), 'rgb(19, 30, 50)');
+        await button('View all 6').click();
+        const reviewsSheet = page.locator('dialog[open]');
+        await reviewsSheet.waitFor();
+        assert.equal(await color(reviewsSheet), 'rgb(19, 30, 50)');
         await button('Close').click();
-        await guide.waitFor({state:'detached'});
+        await reviewsSheet.waitFor({state:'detached'});
       }
       await checkMembership();
       await page.locator('#reviews [aria-hidden=false] img').evaluate(img => img.decode());
@@ -156,15 +152,12 @@ async function smoke() {
         await button('Switch to light mode').click();
         await button('Switch to dark mode').waitFor();
         assert.equal(await color(page.locator('.ds-mobile')), 'rgb(248, 248, 248)');
-        console.log('PASS: mobile theme switch, saved preference, guide, plan and payment colors');
+        console.log('PASS: mobile theme switch, saved preference, reviews, plan and payment colors');
       }
     }
     await button('Show preview 2').click();
     await page.locator('.ds-dots button:nth-child(2)[aria-current=true]').waitFor();
-    assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/New Image 4.PNG');
-    await button('How it works').click();
-    await page.locator('dialog[open]').waitFor();
-    await button('Close').click();
+    assert.equal(await previewPath(page.locator('.ds-frame[data-position=current] img')), '/group-previews/group-4.webp');
     await button('View all 6').click();
     await page.locator('dialog[open]').waitFor();
     assert.equal(await page.locator('dialog blockquote').count(),6);
@@ -192,34 +185,35 @@ async function smoke() {
     await button('Close plans').click();
     stock = {monthly: 0, six: 24, year: 49};
     await page.reload();
-    await page.getByText('73', {exact:true}).waitFor();
     await button('Join Now').click();
     await radios.first().waitFor();
+    await page.locator('.ds-option').first().getByText('Sold out this month').waitFor();
     assert.ok(await radios.first().isDisabled());
     assert.match(await options.nth(1).innerText(),/24 slots left/);
     await page.setViewportSize({width:1440,height:960});
     await page.reload();
     await button('Join Datespot Now').waitFor();
-    assert.equal(await previewPath(button('Enlarge group screenshot 1').locator('img')), '/New Image 3.PNG');
+    assert.equal(await previewPath(button('Enlarge group screenshot 1').locator('img')), '/group-previews/group-3.webp');
     console.log('PASS: member list first on mobile and desktop');
-    await checkMembership();
+    await checkMembership(false);
     await checkContact();
     const desktop = await page.locator('img[alt="Reviewer profile"]').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
     assert.deepEqual(photos,[3,0,1,2,4,5].map(i => desktop[i]));
     await button('Join Datespot Now').click();
     await page.getByText(refund,{exact:true}).waitFor();
     await page.getByText('24 / 50 left',{exact:true}).waitFor();
-    // Reload with motion enabled to exercise automatic rotation in the production bundle.
+    // Reload with motion enabled: the member reviews move automatically every second.
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({width:390,height:844});
     await page.mouse.move(1, 1);
     await page.reload();
-    await messages.waitFor();
-    await messages.scrollIntoViewIfNeeded();
-    await messages.locator('li[aria-hidden=false]').getByText('Endless swiping').waitFor({timeout: 12000});
-    await messages.getByRole('button', {name: /^Show message 3/}).click();
-    await messages.locator('li[aria-hidden=false]').getByText('Waiting for a match').waitFor();
-    console.log('PASS: membership icons, manual navigation, reduced motion and autoplay without a switch');
+    const reviews = page.locator('#reviews');
+    await reviews.waitFor();
+    await reviews.scrollIntoViewIfNeeded();
+    await reviews.locator('[aria-hidden=false]').getByText('Rahul M.', {exact:true}).waitFor({timeout: 6000});
+    await reviews.locator('[aria-hidden=false]').getByText('Vikram Shetty.', {exact:true}).waitFor({timeout: 6000});
+    assert.equal(await reviews.getByRole('button').count(), 1);
+    console.log('PASS: automatic member review rotation without pagination dots');
     assert.deepEqual(errors,[]);
     console.log('PASS: gallery, reviewer photos, benefits, refund, plans, QR and UPI tabs, sold-out state and desktop stock');
   } finally {
@@ -228,3 +222,4 @@ async function smoke() {
   }
 }
 smoke().catch(err => { console.error(err); process.exitCode=1; });
+
