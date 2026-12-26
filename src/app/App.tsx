@@ -754,35 +754,46 @@ const MEMBER_FAQ = [
     "by": "Rajesh"
   }
 ];
-function FAQ() {
+function FaqMenu({ desktop = false }: { desktop?: boolean }) {
   const T = useT();
   const [open, setOpen] = useState<number | null>(null);
-  const items = MEMBER_FAQ;
-
+  const headingId = desktop ? 'desktop-faq-heading' : 'trust-faq-heading';
+  const answerPrefix = desktop ? 'desktop-faq-answer-' : 'trust-faq-answer-';
+  const accent = T.isDark ? '#88baff' : B1;
   return (
-    <section className="py-3" aria-labelledby="trust-faq-heading">
-      <div className="mb-2">
-        <h2 id="trust-faq-heading" className="ds-heading" style={{ color: T.DARK }}>Frequently Asked Questions</h2>
-        <p className="text-sm mt-1 font-semibold" style={{ color: T.MUTED }}>Answered by our members</p>
-      </div>
-      <div className="rounded-2xl overflow-hidden" style={{ background: T.CARD_BG, border: '1px solid rgba(25,68,241,.18)' }}>
-        {items.map((item, i) => (
-          <div key={item.q} style={{ borderBottom: i === items.length - 1 ? 'none' : '1px solid rgba(125,130,170,.14)' }}>
-            <button type="button" className="w-full flex min-h-12 items-center justify-between gap-2 text-left px-3.5 py-3"
-              aria-expanded={open === i} aria-controls={`trust-faq-answer-${i}`}
+    <details className="ds-faq-menu" aria-labelledby={headingId}
+      style={{ background: T.CARD_BG, borderColor: T.BORDER, color: T.DARK }}
+      onToggle={event => { if (!event.currentTarget.open) setOpen(null); }}>
+      <summary className="ds-faq-summary">
+        <span id={headingId}>Frequently Asked Questions</span>
+        <ChevronDown className="ds-faq-chevron h-5 w-5 shrink-0" style={{ color: accent }} aria-hidden="true" />
+      </summary>
+      <div className="ds-faq-items">
+        {MEMBER_FAQ.map((item, i) => (
+          <div key={item.q} className="ds-faq-item">
+            <button type="button" className="w-full flex min-h-12 items-center justify-between gap-2 text-left px-3.5 py-3 md:px-6"
+              aria-expanded={open === i} aria-controls={answerPrefix + i}
               onClick={() => setOpen(open === i ? null : i)}>
-              <span className="text-sm font-bold" style={{ color: T.DARK }}>{item.q}</span>
-              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`} style={{ color: T.isDark ? '#88baff' : B1 }} />
+              <span className="text-sm font-bold md:text-base" style={{ color: T.DARK }}>{item.q}</span>
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open === i ? 'rotate-180' : ''}`}
+                style={{ color: accent }} aria-hidden="true" />
             </button>
-            {open === i && (
-              <div id={`trust-faq-answer-${i}`} className="px-3.5 pb-3 text-sm leading-relaxed" style={{ color: T.MUTED }}>
-                <p className="italic">&ldquo;{item.a}&rdquo;</p>
-                <p className="font-extrabold mt-1.5" style={{ color: T.isDark ? '#88baff' : B1 }}>~ {item.by}</p>
-              </div>
-            )}
+            <div id={answerPrefix + i} hidden={open !== i}
+              className="px-3.5 pb-3 text-sm leading-relaxed md:px-6 md:pb-5" style={{ color: T.MUTED }}>
+              <p className="italic">&ldquo;{item.a}&rdquo;</p>
+              <p className="font-extrabold mt-1.5" style={{ color: accent }}>~ {item.by}</p>
+            </div>
           </div>
         ))}
       </div>
+    </details>
+  );
+}
+function FAQ() {
+  const T = useT();
+  return (
+    <section className="py-3">
+      <FaqMenu />
       <div id="telegram-support" className="mt-2.5 rounded-2xl px-3.5 py-3 flex flex-col gap-2.5"
         style={{ background: T.isDark ? 'rgba(25,68,241,.10)' : '#F1F4FF', border: '1px solid rgba(25,68,241,.16)' }}>
         <div>
@@ -1134,40 +1145,9 @@ function DesktopHero() {
   );
 }
 
-/* Desktop-only FAQ, deliberately separate from the mobile FAQ component. */
+/* Both layouts use the same accessible, initially collapsed FAQ menu. */
 function DesktopFAQ() {
-  const T = useT();
-  const [open, setOpen] = useState<number | null>(0);
-  const items = MEMBER_FAQ;
-  return (
-    <div>
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-extrabold mb-2" style={{ color: T.DARK, letterSpacing: '-0.03em' }}>Frequently Asked Questions</h2>
-        <p className="text-base font-medium" style={{ color: T.MUTED }}>Answers from members and Datespot</p>
-      </div>
-      <div className="space-y-3">
-        {items.map((item, i) => (
-          <div key={item.q} className="rounded-2xl overflow-hidden"
-            style={{ background: T.CARD_BG, border: '1px solid ' + (open === i ? B1 + '66' : T.BORDER) }}>
-            <button type="button" className="w-full flex items-center justify-between gap-6 px-6 py-5 text-left"
-              aria-expanded={open === i} aria-controls={'desktop-faq-answer-' + i}
-              onClick={() => setOpen(prev => prev === i ? null : i)}>
-              <span className="font-bold text-base" style={{ color: T.DARK }}>{item.q}</span>
-              <ChevronDown className={'w-5 h-5 shrink-0 transition-transform ' + (open === i ? 'rotate-180' : '')}
-                style={{ color: B1 }} />
-            </button>
-            {open === i && (
-              <div id={'desktop-faq-answer-' + i} className="px-6 pb-5 -mt-1 text-sm leading-relaxed"
-                style={{ color: T.MUTED }}>
-                <p className="italic">&ldquo;{item.a}&rdquo;</p>
-                <p className="font-extrabold mt-2" style={{ color: B1 }}>~ {item.by}</p>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <FaqMenu desktop />;
 }
 
 // ─── Desktop Version ──────────────────────────────────────────────────────────

@@ -19,7 +19,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
-  min-height: min(100svh, 155vw + 166px, 920px);
+  min-height: min(100svh, 140vw + 155px, 850px);
   text-align: center;
   background: linear-gradient(#fcfcff 0%, #f8faff 78%, transparent 100%);
   isolation: isolate;
@@ -123,7 +123,7 @@
    absolutely positioned rail. This keeps the entire centre screenshot visible
    on small phones, landscape and WebKit, including after a viewport resize. */
 .ds-gallery-track {
-  --shot-width: clamp(142px, 48vw, 220px);
+  --shot-width: clamp(132px, min(43vw, 24svh), 205px);
   --shot-gutter: 10px;
   display: flex;
   align-items: center;
@@ -193,6 +193,38 @@
 .ds-sheet { position: fixed; inset: auto 0 0; margin: 0 auto; border-radius: 24px 24px 0 0; background: white; color: #08122a; width: min(100%, 448px); max-width: 100%; max-height: 85dvh; overscroll-behavior: contain; }
 .ds-sheet::backdrop { background: #08122a66; backdrop-filter: blur(4px); }
 .ds-sheet-content { padding: 0 16px max(22px, env(safe-area-inset-bottom)); }
+.ds-faq-menu {
+  border: 1px solid;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ds-faq-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.ds-faq-summary::-webkit-details-marker { display: none; }
+.ds-faq-summary::marker { content: ''; }
+.ds-faq-summary:focus-visible { outline: 2px solid #578df5; outline-offset: -3px; }
+.ds-faq-chevron { transition: transform .2s ease; }
+.ds-faq-menu[open] > .ds-faq-summary {
+  border-bottom: 1px solid rgba(125,130,170,.18);
+}
+.ds-faq-menu[open] > .ds-faq-summary .ds-faq-chevron { transform: rotate(180deg); }
+.ds-faq-item + .ds-faq-item { border-top: 1px solid rgba(125,130,170,.14); }
+@media (min-width: 768px) {
+  .ds-faq-summary { font-size: 19px; padding: 18px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-faq-chevron { transition: none; }
+}
 .ds-mobile #faq { scroll-margin-top: 12px; }
 .ds-mobile footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: no-preference) {

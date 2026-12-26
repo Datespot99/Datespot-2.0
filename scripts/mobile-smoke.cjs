@@ -41,6 +41,23 @@ async function smoke() {
       assert.equal(await telegram.getAttribute('href'),'https://t.me/subhash8055g');
       assert.doesNotMatch(await page.locator('body').innerText(),/one[\s-]*night[\s-]*stands?/i);
     };
+    const checkFaq = async () => {
+      const menu = page.locator('.ds-faq-menu');
+      const summary = menu.locator('summary');
+      const question = menu.getByRole('button', {name:'Is Datespot genuine?', exact:true});
+      assert.equal(await menu.getAttribute('open'), null);
+      assert.ok(!(await menu.locator('.ds-faq-items').isVisible()));
+      await summary.click();
+      await question.waitFor();
+      assert.equal(await menu.getByRole('button').count(), 6);
+      await question.click();
+      assert.equal(await question.getAttribute('aria-expanded'), 'true');
+      const answerId = await question.getAttribute('aria-controls');
+      assert.ok(await menu.locator('#' + answerId).isVisible());
+      await summary.click();
+      assert.ok(!(await menu.locator('.ds-faq-items').isVisible()));
+      assert.ok(await page.getByRole('link', {name:'Contact Datespot admin on Telegram'}).isVisible());
+    };
     const previewPath = async img => decodeURIComponent((await img.getAttribute('src')).split('?')[0]);
     const color = el => el.evaluate(node => getComputedStyle(node).backgroundColor);
     const checkMembership = async (mobile = true) => {
@@ -109,9 +126,10 @@ async function smoke() {
       });
       console.log(width, height, layout);
       assert.ok(layout.width <= width);
-      // On shorter phones allow a little vertical scrolling instead of shrinking the previews.
-      assert.ok(layout.ctaBottom <= Math.max(height, height + 160));
-      assert.ok(layout.photoWidth >= Math.min(width * .47, 220) - 1);
+      // Use a compact, responsive image size while preserving the entire phone screenshot.
+      assert.ok(layout.ctaBottom <= height + 80);
+      const expectedWidth = Math.max(132, Math.min(width * .43, height * .24, 205));
+      assert.ok(Math.abs(layout.photoWidth - expectedWidth) < 2);
       assert.ok(layout.cardGaps.length >= 2 && layout.cardGaps.every(gap => gap >= 7));
       assert.equal(layout.skyOpacity, 0.32);
       assert.ok(layout.skyBehindGallery && layout.flightRight <= width && layout.titleClearance >= 0);
@@ -136,6 +154,7 @@ async function smoke() {
         await reviewsSheet.waitFor({state:'detached'});
       }
       await checkMembership();
+      if (width === 390) await checkFaq();
       await page.locator('#reviews [aria-hidden=false] img').evaluate(img => img.decode());
       await checkContact();
       await button('Join Now').click();
@@ -222,6 +241,7 @@ async function smoke() {
     assert.equal(await previewPath(button('Enlarge group screenshot 1').locator('img')), '/group-previews/group-3.webp');
     console.log('PASS: member list first on mobile and desktop');
     await checkMembership(false);
+    await checkFaq();
     await checkContact();
     const desktop = await page.locator('img[alt="Reviewer profile"]').evaluateAll(imgs => imgs.map(img => img.getAttribute('src')));
     assert.deepEqual(photos,[3,0,1,2,4,5].map(i => desktop[i]));
